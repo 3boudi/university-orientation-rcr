@@ -12,6 +12,7 @@ def load_json(filename: str) -> dict:
 
 
 def build_facts(students: dict) -> dict:
+    """Transform raw student profiles into facts, preserving missing values as unknown."""
     facts = {}
     for name, profile in students.items():
         facts[name] = {
@@ -61,7 +62,8 @@ def main() -> None:
     for name, profile in facts.items():
         print(f"\nStudent : {name}")
         for criterion, value in profile.items():
-            print(f"  {criterion} : {value}")
+            display_value = "Unknown" if value is None else value
+            print(f"  {criterion} : {display_value}")
 
     print("\n--- SYSTEM RULES ---")
     for rule_id, rule in RULES.items():

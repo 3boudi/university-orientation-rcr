@@ -209,6 +209,13 @@ To let all 5 parts progress in parallel without merge conflicts, every backend e
 }
 ```
 > **Note:** Numeric grades/interest scales use `/20` (standard Algerian university scale) so both crisp thresholds (Classical/Default) and linguistic fuzzy sets (*Weak / Medium / Strong*) remain intuitive and directly verifiable. Nullable fields allow explicitly testing missing-information handling in Default Reasoning.
+> In `data/profiles.json`, a `null` value in a grades, skills, or interests array means the information is unknown, not zero. The knowledge-modeling UI displays unknown values separately from scores that pass or fail an access threshold.
+>
+> The current benchmark contains **28 profiles** covering specialty-focused students, balanced multi-specialty profiles, exact and near admission thresholds, strong grades with weak or mismatched interests, low overall scores, and incomplete records. Each record keeps the same ordered shape: 3 grades, 4 skills, and 3 interests, with observed scores on `/20`.
+>
+> **Shared missing-data contract for the three reasoning engines:** Classical logic should omit a `null` attribute from known facts rather than infer its negation. Default reasoning may use that absence as an unproven condition for a default, while keeping explicit exceptions and known failures distinct. Fuzzy logic should fuzzify observed scores only; rules requiring an unknown input must not treat it as zero or “Low”. It should report missing inputs/coverage and only produce a suitability score when at least one applicable rule fires; otherwise report the result as unavailable.
+>
+> **Scenario guide:** `Meriem`, `Farid`, and `Imane` are AI-, SE-, and CS-focused; `Walid` sits exactly on all access thresholds; `Nadia` and `Farah` test near-miss boundaries; `Yasmine` is a strong all-rounder; `Ilyes` has strong results but weak interests; and `Rachid` is weak overall. Missing-data cases include `Dounia` (unknown math), `Sofiane` (unknown skill and interest), `Amal` (multiple unknowns), `Tarek` (known failures alongside unknowns), `Nawal` (unknown algorithm grade), `Salma` (unknown non-admission skill), and `Adil` (unknown specialty interests).
 
 ---
 
@@ -263,15 +270,29 @@ To let all 5 parts progress in parallel without merge conflicts, every backend e
 
 **Goal:** Represent orientation knowledge in propositional and/or first-order predicate logic, implement a deterministic deduction engine separating *accessible* vs. *recommended* specialties, and visualize full proof justifications.
 
+**Implemented Python core:** `classical_engine.py` runs deterministic forward chaining over the numeric facts produced by `main.build_facts()`. Rules `R1`–`R3` derive access, `R4`–`R6` derive recommendations, `R7`–`R9` derive supplemental fit conclusions, and `R10`–`R15` explicitly derive ineligibility from known failures. The engine returns accessible / not accessible / unknown, recommendation status, derived facts, and a rule-by-rule proof trace. Missing values never satisfy a premise and are not treated as false; “no recommendation derived” is not itself a proof of its negation.
+
+For an annotated walkthrough of the engine, result structures, CLI, and test suite, see [`classical_logic_guide.md`](./classical_logic_guide.md).
+
+Run the complete dataset or inspect a single proof:
+
+```powershell
+python classical_engine.py
+python classical_engine.py --student Yasmine
+python -m unittest discover -s tests -v
+```
+
+The current repository has no FastAPI backend or classical-logic frontend view; those API/UI tasks below remain open.
+
 **Backend Tasks (Python / FastAPI)**
-- [ ] Formalize crisp facts (e.g., `StrongAlgo(s)`, `GoodMath(s)`, `HighInterest(s, AI)`, `PrerequisitesMet(s, sp)`) and inference rules in propositional/predicate form.
-- [ ] Define clear rule layers distinguishing **Accessible specialties** (*spécialités accessibles*) from **Recommended specialties** (*spécialités recommandées*).
-- [ ] Implement a forward-chaining deduction engine in `backend/app/engines/classical_engine.py` that returns:
+- [x] Formalize crisp facts and inference rules in `rules.py` and `classical_engine.py`.
+- [x] Define clear rule layers distinguishing **Accessible specialties** (*spécialités accessibles*) from **Recommended specialties** (*spécialités recommandées*).
+- [x] Implement forward chaining in root-level `classical_engine.py`, returning:
   - Derived facts
   - Accessible specialties & recommended specialties
   - Step-by-step **justification trace** (which rule ID fired, which premises matched, and which conclusion was deduced)
 - [ ] Expose `POST /api/evaluate/classical` in `backend/app/routers/evaluate.py`.
-- [ ] Write `backend/tests/test_classical.py` testing all 10+ profiles and verifying deterministic rule traces.
+- [x] Write `tests/test_classical.py` to test every profile and verify deterministic rule traces.
 
 **Frontend Tasks (React + Vite)**
 - [ ] Build the **Classical Logic View** (`frontend/src/components/classical/`) displaying:
@@ -283,7 +304,7 @@ To let all 5 parts progress in parallel without merge conflicts, every backend e
 
 **Definition of Done**
 - Every deduction on all 10+ profiles is reproducible and justified by explicit rule IDs and facts.
-- `pytest tests/test_classical.py` passes 100%.
+- `python -m unittest discover -s tests -v` passes all classical engine tests.
 - UI clearly shows accessible vs. recommended specialties and the proof trace.
 
 ---

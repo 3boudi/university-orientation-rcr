@@ -36,17 +36,107 @@
   },
   "Karim": {
     "grades": [14, 11, 12],
-    "skills": [14, 11, 18, 16],
+    "skills": [14, 11, null, 16],
     "interests": [7, 10, 19]
   },
   "Rania": {
     "grades": [19, 15, 17],
     "skills": [19, 15, 13, 19],
-    "interests": [18, 15, 12]
+    "interests": [null, 15, 12]
   },
   "Bilal": {
-    "grades": [10, 9, 8],
+    "grades": [10, null, 8],
     "skills": [10, 9, 7, 10],
     "interests": [9, 8, 7]
+  },
+  "Hiba": {
+    "grades": [19, 8, 18],
+    "skills": [19, 7, 6, 18],
+    "interests": [20, 4, 5]
+  },
+  "Samir": {
+    "grades": [12, 10, 9],
+    "skills": [10, 12, 20, 12],
+    "interests": [5, 6, 20]
+  },
+  "Meriem": {
+    "grades": [19, 9, 20],
+    "skills": [19, 8, 7, 18],
+    "interests": [20, 4, 3]
+  },
+  "Farid": {
+    "grades": [15, 19, 9],
+    "skills": [15, 19, 7, 16],
+    "interests": [6, 20, 5]
+  },
+  "Imane": {
+    "grades": [11, 9, 8],
+    "skills": [12, 8, 20, 17],
+    "interests": [5, 4, 20]
+  },
+  "Walid": {
+    "grades": [10, 10, 10],
+    "skills": [10, 10, 8, 10],
+    "interests": [10, 10, 10]
+  },
+  "Nadia": {
+    "grades": [9.9, 18, 16],
+    "skills": [18, 17, 19, 17],
+    "interests": [20, 19, 18]
+  },
+  "Yasmine": {
+    "grades": [16, 16, 16],
+    "skills": [16, 16, 16, 16],
+    "interests": [17, 17, 17]
+  },
+  "Ilyes": {
+    "grades": [18, 17, 16],
+    "skills": [18, 17, 16, 18],
+    "interests": [4, 5, 4]
+  },
+  "Farah": {
+    "grades": [9.5, 9.8, 10.1],
+    "skills": [12, 14, 16, 13],
+    "interests": [18, 17, 18]
+  },
+  "Rachid": {
+    "grades": [4, 6, 5],
+    "skills": [3, 6, 4, 5],
+    "interests": [18, 2, 17]
+  },
+  "Dounia": {
+    "grades": [16, 14, null],
+    "skills": [15, 13, 10, 15],
+    "interests": [16, 13, 12]
+  },
+  "Sofiane": {
+    "grades": [15, 18, 14],
+    "skills": [16, null, 13, 17],
+    "interests": [12, null, 15]
+  },
+  "Amal": {
+    "grades": [null, 16, 12],
+    "skills": [null, 16, 14, 12],
+    "interests": [16, 18, null]
+  },
+  "Tarek": {
+    "grades": [null, 8, 8],
+    "skills": [null, 7, null, 13],
+    "interests": [16, null, 18]
+  },
+  "Nawal": {
+    "grades": [null, 15, 12],
+    "skills": [12, 15, 11, 14],
+    "interests": [14, null, 8]
+  },
+  "Salma": {
+    "grades": [13, 12, 13],
+    "skills": [12, 15, 8, null],
+    "interests": [11, 14, 8]
+  },
+  "Adil": {
+    "grades": [17, 14, 16],
+    "skills": [15, 16, 12, 17],
+    "interests": [17, null, null]
   }
 }

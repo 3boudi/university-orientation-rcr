@@ -24,7 +24,7 @@ export const RAW_PROFILES = profilesRaw as RawProfilesMap;
 export const SPECIALTY_CODES: SpecialtyCode[] = ['AI', 'SE', 'CS'];
 
 /**
- * Mirrors RULES in root rules.py (Stage 1).
+ * Mirrors the shared classical rule catalog in root rules.py.
  */
 export const BASE_RULES: BaseRule[] = [
   {
@@ -61,6 +61,60 @@ export const BASE_RULES: BaseRule[] = [
     id: 'R6',
     formula: 'Accessible CS AND NetworkSkill >= 14 AND InterestCS >= 14 => Recommended CS',
     category: 'recommendation',
+    specialty: 'CS',
+  },
+  {
+    id: 'R7',
+    formula: 'Accessible AI AND AnalyticalSkill >= 14 AND InterestAI >= 12 => Strong analytical fit AI',
+    category: 'recommendation',
+    specialty: 'AI',
+  },
+  {
+    id: 'R8',
+    formula: 'Accessible SE AND AlgorithmicSkill >= 14 AND InterestSE >= 12 => Strong software design fit SE',
+    category: 'recommendation',
+    specialty: 'SE',
+  },
+  {
+    id: 'R9',
+    formula: 'Accessible CS AND AnalyticalSkill >= 14 AND InterestCS >= 12 => Strong cybersecurity fit CS',
+    category: 'recommendation',
+    specialty: 'CS',
+  },
+  {
+    id: 'R10',
+    formula: 'Algorithms < 10 => Not accessible AI',
+    category: 'access',
+    specialty: 'AI',
+  },
+  {
+    id: 'R11',
+    formula: 'Mathematics < 10 => Not accessible AI',
+    category: 'access',
+    specialty: 'AI',
+  },
+  {
+    id: 'R12',
+    formula: 'Algorithms < 10 => Not accessible SE',
+    category: 'access',
+    specialty: 'SE',
+  },
+  {
+    id: 'R13',
+    formula: 'Programming < 10 => Not accessible SE',
+    category: 'access',
+    specialty: 'SE',
+  },
+  {
+    id: 'R14',
+    formula: 'Algorithms < 10 => Not accessible CS',
+    category: 'access',
+    specialty: 'CS',
+  },
+  {
+    id: 'R15',
+    formula: 'NetworkSkill < 8 => Not accessible CS',
+    category: 'access',
     specialty: 'CS',
   },
 ];
@@ -104,18 +158,25 @@ export function evaluateAccessConditions(facts: StudentFacts): SpecialtyAccessRe
         criterion: key,
         actual,
         required,
-        met: actual >= required,
+        met: actual === null ? null : actual >= required,
       };
     });
+    const accessible = checks.every((check) => check.met === true)
+      ? true
+      : checks.some((check) => check.met === false)
+        ? false
+        : null;
     return {
       code,
       name: SPECIALTIES[code],
-      accessible: checks.every((c) => c.met),
+      accessible,
       checks,
     };
   });
 }
 
-export function computeAcademicAverage(facts: StudentFacts): number {
-  return Number(((facts.Algorithms + facts.Programming + facts.Mathematics) / 3).toFixed(1));
+export function computeAcademicAverage(facts: StudentFacts): number | null {
+  const { Algorithms, Programming, Mathematics } = facts;
+  if (Algorithms === null || Programming === null || Mathematics === null) return null;
+  return Number(((Algorithms + Programming + Mathematics) / 3).toFixed(1));
 }

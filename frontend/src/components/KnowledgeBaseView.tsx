@@ -11,7 +11,7 @@ import {
 type RuleFilter = 'all' | 'access' | 'recommendation';
 
 const RULE_FILTERS: { id: RuleFilter; label: string }[] = [
-  { id: 'all', label: 'All (6)' },
+  { id: 'all', label: `All (${BASE_RULES.length})` },
   { id: 'access', label: 'Access' },
   { id: 'recommendation', label: 'Recommendation' },
 ];

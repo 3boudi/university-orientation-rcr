@@ -11,39 +11,39 @@ export interface CriteriaCatalog {
 export type AccessConditionsMap = Record<SpecialtyCode, Record<string, number>>;
 
 export interface RawStudentProfile {
-  grades: number[];
-  skills: number[];
-  interests: number[];
+  grades: (number | null)[];
+  skills: (number | null)[];
+  interests: (number | null)[];
 }
 
 export type RawProfilesMap = Record<string, RawStudentProfile>;
 
 export interface StudentFacts {
-  Algorithms: number;
-  Programming: number;
-  Mathematics: number;
-  AlgorithmicSkill: number;
-  ProgrammingSkill: number;
-  NetworkSkill: number;
-  AnalyticalSkill: number;
-  InterestAI: number;
-  InterestSE: number;
-  InterestCS: number;
+  Algorithms: number | null;
+  Programming: number | null;
+  Mathematics: number | null;
+  AlgorithmicSkill: number | null;
+  ProgrammingSkill: number | null;
+  NetworkSkill: number | null;
+  AnalyticalSkill: number | null;
+  InterestAI: number | null;
+  InterestSE: number | null;
+  InterestCS: number | null;
 }
 
 export type FactKey = keyof StudentFacts;
 
 export interface AccessConditionCheck {
   criterion: FactKey;
-  actual: number;
+  actual: number | null;
   required: number;
-  met: boolean;
+  met: boolean | null;
 }
 
 export interface SpecialtyAccessResult {
   code: SpecialtyCode;
   name: string;
-  accessible: boolean;
+  accessible: boolean | null;
   checks: AccessConditionCheck[];
 }
 

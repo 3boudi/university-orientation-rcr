@@ -464,6 +464,20 @@ input {
   color: var(--ss-text-faint);
 }
 
+.studio-hero__chart-missing,
+.fact-row__missing {
+  color: var(--ss-text-faint);
+  font-size: 11px;
+}
+
+.studio-hero__chart-missing {
+  padding: 18px 4px;
+}
+
+.fact-row__missing {
+  font-family: var(--ss-mono);
+}
+
 /* Specialty Access Strip */
 .access-grid {
   display: grid;
@@ -498,6 +512,10 @@ input {
   box-shadow:
     inset 0 0 0 1px var(--ss-success-soft),
     0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+.access-item[data-accessible="unknown"] {
+  box-shadow: inset 0 0 0 1px var(--ss-line);
 }
 
 .access-item__top {
@@ -549,6 +567,11 @@ input {
 
 .access-check[data-met="false"] .access-check__val {
   color: var(--ss-text-faint);
+}
+
+.access-check[data-met="unknown"] .access-check__val {
+  color: var(--ss-text-faint);
+  font-style: italic;
 }
 
 /* Criteria Groups + Tactile Steppers */

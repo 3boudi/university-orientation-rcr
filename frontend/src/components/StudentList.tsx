@@ -35,7 +35,7 @@ export function StudentList({
     if (!matchesSearch) return false;
     if (filter === 'ALL') return true;
     const access = evaluateAccessConditions(facts);
-    return access.some((item) => item.code === filter && item.accessible);
+    return access.some((item) => item.code === filter && item.accessible === true);
   });
 
   const filterIndex = Math.max(
@@ -91,7 +91,8 @@ export function StudentList({
         ) : (
           entries.map(([name, facts]) => {
             const access = evaluateAccessConditions(facts);
-            const accessibleCodes = access.filter((a) => a.accessible).map((a) => a.code);
+            const accessibleCodes = access.filter((a) => a.accessible === true).map((a) => a.code);
+            const uncertainCodes = access.filter((a) => a.accessible === null).map((a) => a.code);
             const avg = computeAcademicAverage(facts);
 
             return (
@@ -109,12 +110,14 @@ export function StudentList({
                   title={name}
                   subtitle={
                     accessibleCodes.length > 0
-                      ? `Access: ${accessibleCodes.join(', ')}`
-                      : 'No direct access'
+                      ? `Access: ${accessibleCodes.join(', ')}${uncertainCodes.length > 0 ? ` · Unknown: ${uncertainCodes.join(', ')}` : ''}`
+                      : uncertainCodes.length > 0
+                        ? `No confirmed access · Unknown: ${uncertainCodes.join(', ')}`
+                        : 'No direct access'
                   }
                   meta={
                     <Badge tone={accessibleCodes.length > 0 ? 'accent' : 'neutral'}>
-                      <span className="mono">{avg.toFixed(1)}</span>
+                      <span className="mono">{avg === null ? '—' : avg.toFixed(1)}</span>
                     </Badge>
                   }
                 />

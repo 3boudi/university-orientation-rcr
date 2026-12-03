@@ -49,7 +49,7 @@ export function App() {
     return (Object.keys(base) as FactKey[]).some((k) => base[k] !== currentFacts[k]);
   }, [selectedName, currentFacts]);
 
-  const handleUpdateFact = (key: FactKey, value: number) => {
+  const handleUpdateFact = (key: FactKey, value: number | null) => {
     setStudents((prev) => ({
       ...prev,
       [selectedName]: {
