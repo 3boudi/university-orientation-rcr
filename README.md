@@ -270,29 +270,25 @@ To let all 5 parts progress in parallel without merge conflicts, every backend e
 
 **Goal:** Represent orientation knowledge in propositional and/or first-order predicate logic, implement a deterministic deduction engine separating *accessible* vs. *recommended* specialties, and visualize full proof justifications.
 
-**Implemented Python core:** `classical_engine.py` runs deterministic forward chaining over the numeric facts produced by `main.build_facts()`. Rules `R1`–`R3` derive access, `R4`–`R6` derive recommendations, `R7`–`R9` derive supplemental fit conclusions, and `R10`–`R15` explicitly derive ineligibility from known failures. The engine returns accessible / not accessible / unknown, recommendation status, derived facts, and a rule-by-rule proof trace. Missing values never satisfy a premise and are not treated as false; “no recommendation derived” is not itself a proof of its negation.
+**Implemented Python core:** `main.py` runs simple deterministic forward chaining (*chaînage avant*) over the numeric facts produced by `build_facts()` using the structured rules `R1`–`R6` in `rules.py`. Rules `R1`–`R3` derive specialty accessibility (`Accessible AI/SE/CS`), and `R4`–`R6` derive recommendations (`Recommended AI/SE/CS`). For every student profile in `data/profiles.json`, `main.py` prints the fired rules, the resulting status for each specialty, the justification for any rule that did not fire (including `null` missing values), and a summary test table covering all 27 possible outcome combinations.
 
-For an annotated walkthrough of the engine, result structures, CLI, and test suite, see [`classical_logic_guide.md`](./classical_logic_guide.md).
-
-Run the complete dataset or inspect a single proof:
+Run the forward-chaining engine and tests:
 
 ```powershell
-python classical_engine.py
-python classical_engine.py --student Yasmine
-python -m unittest discover -s tests -v
+python main.py
 ```
 
 The current repository has no FastAPI backend or classical-logic frontend view; those API/UI tasks below remain open.
 
 **Backend Tasks (Python / FastAPI)**
-- [x] Formalize crisp facts and inference rules in `rules.py` and `classical_engine.py`.
+- [x] Formalize crisp facts and inference rules in `rules.py`.
 - [x] Define clear rule layers distinguishing **Accessible specialties** (*spécialités accessibles*) from **Recommended specialties** (*spécialités recommandées*).
-- [x] Implement forward chaining in root-level `classical_engine.py`, returning:
+- [x] Implement forward chaining (*chaînage avant*) in root-level `main.py`, returning:
   - Derived facts
   - Accessible specialties & recommended specialties
-  - Step-by-step **justification trace** (which rule ID fired, which premises matched, and which conclusion was deduced)
+  - Step-by-step **justification trace** (which rule ID fired, which premises matched or failed, and which conclusion was deduced)
 - [ ] Expose `POST /api/evaluate/classical` in `backend/app/routers/evaluate.py`.
-- [x] Write `tests/test_classical.py` to test every profile and verify deterministic rule traces.
+- [x] Cover all 27 specialty outcome combinations across `data/profiles.json` and print the summary test table in `main.py`.
 
 **Frontend Tasks (React + Vite)**
 - [ ] Build the **Classical Logic View** (`frontend/src/components/classical/`) displaying:
@@ -300,11 +296,11 @@ The current repository has no FastAPI backend or classical-logic frontend view; 
   - Interactive **Deduction / Proof Trace** showing extracted facts and every fired rule (`Premises => Conclusion`).
 
 **Report & Validation Deliverables**
-- [ ] Draft **Section 2 (Classical Logic)** of the report: formal logical notation of facts & rules, inference algorithm description, and justified results across the 10+ profiles.
+- [ ] Draft **Section 2 (Classical Logic)** of the report: formal logical notation of facts & rules, inference algorithm description, and justified results across the profiles.
 
 **Definition of Done**
-- Every deduction on all 10+ profiles is reproducible and justified by explicit rule IDs and facts.
-- `python -m unittest discover -s tests -v` passes all classical engine tests.
+- Every deduction on all profiles is reproducible and justified by explicit rule IDs and facts.
+- `python main.py` runs cleanly and reports `Combinaisons couvertes : 27 / 27`.
 - UI clearly shows accessible vs. recommended specialties and the proof trace.
 
 ---

@@ -138,5 +138,75 @@
     "grades": [17, 14, 16],
     "skills": [15, 16, 12, 17],
     "interests": [17, null, null]
+  },
+  "Zineb": {
+    "grades": [15, 8, 8],
+    "skills": [12, 9, 10, 12],
+    "interests": [8, 8, 11]
+  },
+  "Hamza": {
+    "grades": [15, 12, 8],
+    "skills": [12, 11, 6, 12],
+    "interests": [8, 11, 8]
+  },
+  "Khadija": {
+    "grades": [15, 15, 8],
+    "skills": [12, 16, 10, 12],
+    "interests": [8, 17, 11]
+  },
+  "Omar": {
+    "grades": [15, 15, 8],
+    "skills": [12, 16, 16, 12],
+    "interests": [8, 17, 17]
+  },
+  "Asma": {
+    "grades": [15, 8, 12],
+    "skills": [12, 9, 6, 12],
+    "interests": [11, 8, 8]
+  },
+  "Bachir": {
+    "grades": [15, 8, 12],
+    "skills": [12, 9, 10, 12],
+    "interests": [11, 8, 11]
+  },
+  "Selma": {
+    "grades": [15, 8, 12],
+    "skills": [12, 9, 16, 12],
+    "interests": [11, 8, 17]
+  },
+  "Youcef": {
+    "grades": [15, 15, 12],
+    "skills": [12, 16, 6, 12],
+    "interests": [11, 17, 8]
+  },
+  "Houda": {
+    "grades": [15, 8, 16],
+    "skills": [16, 9, 10, 12],
+    "interests": [17, 8, 11]
+  },
+  "Mourad": {
+    "grades": [15, 8, 16],
+    "skills": [16, 9, 16, 12],
+    "interests": [17, 8, 17]
+  },
+  "Chaima": {
+    "grades": [15, 12, 16],
+    "skills": [16, 11, 6, 12],
+    "interests": [17, 11, 8]
+  },
+  "Nassim": {
+    "grades": [15, 12, 16],
+    "skills": [16, 11, 16, 12],
+    "interests": [17, 11, 17]
+  },
+  "Lamia": {
+    "grades": [15, 15, 16],
+    "skills": [16, 16, 6, 12],
+    "interests": [17, 17, 8]
+  },
+  "Riad": {
+    "grades": [15, 15, 16],
+    "skills": [16, 16, 10, 12],
+    "interests": [17, 17, 11]
   }
 }
