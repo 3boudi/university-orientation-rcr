@@ -208,5 +208,20 @@
     "grades": [15, 15, 16],
     "skills": [16, 16, 10, 12],
     "interests": [17, 17, 11]
+  },
+  "Nazim": {
+    "grades": [20, 20, 20],
+    "skills": [20, 20, 20, 20],
+    "interests": [20, 20, 20]
+  },
+  "Abdo": {
+    "grades": [20, 20, 20],
+    "skills": [20, 20, 20, 20],
+    "interests": [0, 0, 0]
+  },
+  "Midou": {
+    "grades": [20, 20, 20],
+    "skills": [20, 20, 20, 20],
+    "interests": [10, 9, 2]
   }
 }
