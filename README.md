@@ -308,22 +308,18 @@ The current repository has no FastAPI backend or classical-logic frontend view; 
 ### Part 3 — Default Reasoning Engine, Exceptions & UI
 - **Assigned To:** `TBD` | **Status:** `🟢 Open` | **Branch:** `feat/part-3-default-reasoning` | **Covers:** *PDF Étape 3* | **Issues:** [#7](https://github.com/3boudi/university-orientation-rcr/issues/7), [#8](https://github.com/3boudi/university-orientation-rcr/issues/8)
 
-**Goal:** Implement non-monotonic default reasoning (Reiter-style defaults `α : β / γ`) with at least 4 default rules and at least 1 real exception mechanism that visibly revises provisional conclusions, then compare outputs with Classical Logic.
+**Goal:** Implement non-monotonic default reasoning (Reiter-style defaults `α : M(β) / γ`) with at least 4 default rules and at least 1 real exception mechanism that visibly revises provisional conclusions, then compare outputs with Classical Logic.
+
+**Implemented Python core:** `DEFAULT_RULES` (`D1`–`D7`) in `rules.py` and `default_reasoning()` in `main.py` run pure Reiter default reasoning over `data/profiles.json` alongside Classical Logic (`forward_chaining()`):
+- `D1`–`D4` derive provisional `PassAlgorithms` and `Accessible AI/SE/CS`, revised when hard exceptions (`Algorithms < 10`, `Not accessible X`) hold.
+- `D5`–`D7` derive provisional `Recommended AI/SE/CS` when `InterestX >= 10`, revised when `Not accessible X` or a competing specialty has equal/higher interest (`InterestY >= InterestX`), guaranteeing at most one recommendation (`انحياز`) and zero recommendations on perfect ties.
+- Running `python main.py` prints both Classical and Default traces per student plus a side-by-side comparison table (`Classique | Défaut | Révisions`).
 
 **Backend Tasks (Python / FastAPI)**
-- [ ] Define **at least 4 default rules** (`prerequisite α : justification β / conclusion γ`) to draw provisional conclusions when contrary information is absent, for example:
-  - *D1:* Strong algorithms & programming + no contrary evidence → provisionally assume readiness for `AI` / `SE`.
-  - *D2:* Missing specialty interest score + strong related grades + no contrary evidence → provisionally assume moderate/positive interest.
-  - *D3:* General GPA ≥ threshold + no disciplinary/attendance alert → provisionally assume student is eligible for advanced tracks.
-  - *D4:* Strong networks/OS + no security-prerequisite failure → provisionally recommend `CYBER`.
-- [ ] Implement **at least 1 explicit exception** (recommended: 2–3 clear exceptions, e.g., *failed mandatory math prerequisite blocks provisional AI recommendation*, or *explicit low interest / missing required project retracts provisional track*) that **effectively revises** a provisional conclusion.
-- [ ] Build `backend/app/engines/default_engine.py` tracking:
-  - **Initial provisional conclusions** (applied defaults)
-  - **Detected exceptions / contrary facts**
-  - **Revised final conclusions** (what was retracted and why)
-  - **Diff vs. Classical Logic** (cases where default logic concludes when classical logic stays silent, and cases where exceptions trigger revision)
+- [x] Define **7 Reiter default rules** (`D1`–`D7` in `rules.py`) drawing provisional conclusions when contrary facts are absent.
+- [x] Implement **explicit exceptions** (`Algorithms < 10`, `Not accessible X`, competing interest `>=`) that visibly revise provisional conclusions across multiple student profiles.
+- [x] Implement `default_reasoning()` in root-level `main.py` tracking provisional rules, triggered exceptions, revised outcomes, and side-by-side comparison with Classical Logic.
 - [ ] Expose `POST /api/evaluate/default` in `backend/app/routers/evaluate.py`.
-- [ ] Write `backend/tests/test_default.py` demonstrating both unblocked defaults (missing info) and active belief revision on multiple student profiles.
 
 **Frontend Tasks (React + Vite)**
 - [ ] Build the **Default Reasoning View** (`frontend/src/components/default-logic/`) highlighting:
@@ -336,7 +332,7 @@ The current repository has no FastAPI backend or classical-logic frontend view; 
 
 **Definition of Done**
 - ≥ 4 default rules and ≥ 1 working belief-revision exception verified on multiple profiles.
-- `pytest tests/test_default.py` passes 100%, including explicit revision assertions.
+- `python main.py` runs cleanly, shows Classical vs. Default side-by-side results, revisions, and guarantees at most one `R` per student.
 - UI visually distinguishes provisional conclusions, triggered exceptions, and revised final outcomes.
 
 ---

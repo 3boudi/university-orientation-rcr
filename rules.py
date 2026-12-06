@@ -43,3 +43,24 @@ RULES.extend([
     {"id": "R11", "if": ["Accessible SE", "Beats(SE, AI)", "Beats(SE, CS)"], "then": "Recommended SE"},
     {"id": "R12", "if": ["Accessible CS", "Beats(CS, AI)", "Beats(CS, SE)"], "then": "Recommended CS"},
 ])
+
+# --- 5. Règles par défaut pures (Logique de Reiter :  α : M(β) / γ) ---
+#   SI "if" (α) est vrai ET aucune exception "unless" (¬β) n'est connue
+#   ALORS on déduit "then" (γ) provisoirement ; sinon EXCEPTION -> révision.
+DEFAULT_RULES = [
+    # Accessibilité par défaut (D1 - D4)
+    {"id": "D1", "if": [("Programming", ">=", 10), ("Mathematics", ">=", 10)], "then": "PassAlgorithms", "unless": [("Algorithms", "<", 10)]},
+    {"id": "D2", "if": ["PassAlgorithms"], "then": "Accessible AI", "unless": ["Not accessible AI"]},
+    {"id": "D3", "if": ["PassAlgorithms"], "then": "Accessible SE", "unless": ["Not accessible SE"]},
+    {"id": "D4", "if": ["PassAlgorithms"], "then": "Accessible CS", "unless": ["Not accessible CS"]},
+
+    # Recommandation par défaut (D5 - D7) :
+    #   "Normalement, si l'étudiant s'intéresse à X (InterestX >= 10), on recommande X,
+    #    SAUF si X est inaccessible OU qu'une autre spécialité a un intérêt >= (pas d'انحياز)."
+    {"id": "D5", "if": [("InterestAI", ">=", 10)], "then": "Recommended AI",
+     "unless": ["Not accessible AI", ("InterestSE", ">=", "InterestAI"), ("InterestCS", ">=", "InterestAI")]},
+    {"id": "D6", "if": [("InterestSE", ">=", 10)], "then": "Recommended SE",
+     "unless": ["Not accessible SE", ("InterestAI", ">=", "InterestSE"), ("InterestCS", ">=", "InterestSE")]},
+    {"id": "D7", "if": [("InterestCS", ">=", 10)], "then": "Recommended CS",
+     "unless": ["Not accessible CS", ("InterestAI", ">=", "InterestCS"), ("InterestSE", ">=", "InterestCS")]},
+]
