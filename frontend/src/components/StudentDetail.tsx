@@ -6,7 +6,8 @@ import {
   evaluateAccessConditions,
 } from '../data/knowledgeBase';
 import { evaluateStudent } from '../data/reasoningEngine';
-import type { FactKey, SpecialtyStatusLetter, StudentFacts } from '../types/orientation';
+import { FuzzyMembershipChart } from './FuzzyMembershipChart';
+import type { FactKey, SpecialtyCode, SpecialtyStatusLetter, StudentFacts } from '../types/orientation';
 
 interface StudentDetailProps {
   name: string;
@@ -16,12 +17,13 @@ interface StudentDetailProps {
   onReset: () => void;
 }
 
-type TraceTab = 'both' | 'classical' | 'default';
+type TraceTab = 'both' | 'fuzzy' | 'classical' | 'default';
 
 const TRACE_TABS: { id: TraceTab; label: string }[] = [
-  { id: 'both', label: 'Side by Side' },
+  { id: 'both', label: 'C vs D' },
+  { id: 'fuzzy', label: 'Fuzzy' },
   { id: 'classical', label: 'Classical' },
-  { id: 'default', label: 'Default (Reiter)' },
+  { id: 'default', label: 'Default' },
 ];
 
 const GROUP_META: { key: keyof typeof CRITERIA; title: string }[] = [
@@ -45,10 +47,12 @@ export function StudentDetail({
   onReset,
 }: StudentDetailProps) {
   const [traceTab, setTraceTab] = useState<TraceTab>('both');
+  const [fuzzySpec, setFuzzySpec] = useState<SpecialtyCode>('AI');
 
   const accessResults = evaluateAccessConditions(facts);
-  const { classical, defaultLogic, hasDifference } = evaluateStudent(facts);
+  const { classical, defaultLogic, fuzzy, hasDifference } = evaluateStudent(facts);
   const avg = computeAcademicAverage(facts);
+  const activeFuzzy = fuzzy.bySpecialty[fuzzySpec];
 
   const profileSeries = [
     facts.Algorithms,
@@ -80,6 +84,7 @@ export function StudentDetail({
 
   const hasMissingValues = profileSeries.some((value) => value === null);
   const traceTabIndex = Math.max(0, TRACE_TABS.findIndex((t) => t.id === traceTab));
+  const fuzzySpecIndex = Math.max(0, ['AI', 'SE', 'CS'].indexOf(fuzzySpec));
 
   return (
     <section className="panel" aria-label={`${name} dossier`}>
@@ -92,14 +97,15 @@ export function StudentDetail({
               Classical <span className="mono">{classical.combo}</span>
               {' · '}
               Default <span className="mono">{defaultLogic.combo}</span>
-              {hasDifference ? ' · differs (C ≠ D)' : ' · matches'}
+              {' · '}
+              Fuzzy Top <span className="mono">{fuzzy.topLabel}</span>
               {isModified ? ' · live edited' : ''}
             </p>
           </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {hasDifference && <Badge tone="warning">Difference: YES</Badge>}
+          {hasDifference && <Badge tone="warning">C ≠ D</Badge>}
           <Button
             variant={isModified ? 'primary' : 'secondary'}
             size="medium"
@@ -152,13 +158,14 @@ export function StudentDetail({
           </div>
         </div>
 
-        {/* Specialty Outcomes: Classical vs Default */}
+        {/* Specialty Outcomes: Classical vs Default vs Fuzzy Suitability */}
         <div className="criteria-section">
-          <h3 className="criteria-section__title">Specialty Conclusions (Classical vs. Default Reasoning)</h3>
+          <h3 className="criteria-section__title">Specialty Conclusions (Classical · Default · Fuzzy Suitability)</h3>
           <div className="access-grid">
             {accessResults.map((item, idx) => {
               const clsOutcome = classical.outcomes[idx];
               const defOutcome = defaultLogic.outcomes[idx];
+              const fuzOutcome = fuzzy.bySpecialty[item.code];
               const differs = clsOutcome.letter !== defOutcome.letter;
               return (
                 <div
@@ -189,6 +196,17 @@ export function StudentDetail({
                         <span className="mono">{defOutcome.letter}</span> · {defOutcome.label}
                       </Badge>
                     </div>
+                    <div className="outcome-row">
+                      <span className="outcome-row__engine">Fuzzy</span>
+                      <Badge tone={fuzOutcome.score === null ? 'neutral' : fuzOutcome.rank === 1 ? 'accent' : 'neutral'}>
+                        {fuzOutcome.score === null ? 'N/A' : (
+                          <>
+                            <span className="mono">{fuzOutcome.score.toFixed(1)}%</span>
+                            {' '}· #{fuzOutcome.rank}
+                          </>
+                        )}
+                      </Badge>
+                    </div>
                   </div>
 
                   <div className="access-checks">
@@ -216,7 +234,7 @@ export function StudentDetail({
         {/* Live Proof Traces */}
         <div className="criteria-section">
           <div className="trace-head">
-            <h3 className="criteria-section__title">Live Deduction &amp; Revision Trace</h3>
+            <h3 className="criteria-section__title">Live Deduction, Revision &amp; Fuzzy Trace</h3>
             <div style={{ width: 340, maxWidth: '100%' }}>
               <Segmented
                 value={traceTabIndex}
@@ -235,94 +253,192 @@ export function StudentDetail({
             </div>
           </div>
 
-          <div className="trace-grid" data-cols={traceTab === 'both' ? '2' : '1'}>
-            {(traceTab === 'both' || traceTab === 'classical') && (
-              <div className="trace-card">
-                <div className="trace-card__head">
-                  <span className="trace-card__title">Classical Logic (Forward Chaining)</span>
-                  <Badge tone="neutral">
-                    <span className="mono">{classical.fired.length}</span> rules fired
-                  </Badge>
+          {traceTab === 'fuzzy' ? (
+            <div className="fuzzy-panel">
+              <div className="fuzzy-panel__head">
+                <div style={{ width: 360, maxWidth: '100%' }}>
+                  <Segmented
+                    value={fuzzySpecIndex}
+                    items={(['AI', 'SE', 'CS'] as SpecialtyCode[]).map((code) => {
+                      const r = fuzzy.bySpecialty[code];
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          className="seg-btn"
+                          aria-pressed={fuzzySpec === code}
+                          onClick={() => setFuzzySpec(code)}
+                        >
+                          {code} · {r.score === null ? 'N/A' : `${r.score.toFixed(1)}%`}
+                        </button>
+                      );
+                    })}
+                  />
                 </div>
-
-                {classical.fired.length === 0 ? (
-                  <p className="trace-empty">No classical rules fired.</p>
-                ) : (
-                  <div className="trace-list">
-                    {classical.fired.map((step) => (
-                      <div key={step.rule.id} className="trace-step">
-                        <span className="trace-step__id">{step.rule.id}</span>
-                        <span className="trace-step__body">
-                          <span className="trace-step__prem">{step.explainedPremises.join(' AND ')}</span>
-                          <span className="trace-step__arrow">⇒</span>
-                          <span
-                            className="trace-step__concl"
-                            data-kind={step.rule.category}
-                          >
-                            {step.rule.then}
-                          </span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {classical.justifications.length > 0 && (
-                  <div className="trace-justif">
-                    <div className="trace-justif__title">Not recommended (why)</div>
-                    {classical.justifications.map((j) => (
-                      <div key={j.code} className="trace-justif__row">
-                        <span className="mono trace-justif__code">{j.code} ({j.ruleId})</span>
-                        <span className="trace-justif__detail">{j.failedPremises.join(' ; ')}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <span className="fuzzy-note">
+                  Suitability is separate from official Classical / Default access status.
+                </span>
               </div>
-            )}
 
-            {(traceTab === 'both' || traceTab === 'default') && (
-              <div className="trace-card" data-engine="default">
-                <div className="trace-card__head">
-                  <span className="trace-card__title">Default Logic (Reiter W + D)</span>
-                  <Badge tone={defaultLogic.revisionIds.length > 0 ? 'warning' : 'success'}>
-                    <span className="mono">{defaultLogic.revisionIds.length}</span> revised
-                  </Badge>
+              {activeFuzzy.score === null ? (
+                <div className="trace-card">
+                  <p className="trace-empty">
+                    Cannot compute Fuzzy Suitability for {fuzzySpec} while a required input is missing (null).
+                  </p>
                 </div>
+              ) : (
+                <>
+                  <div className="mf-grid-3">
+                    <FuzzyMembershipChart
+                      mode="input"
+                      title="Academic Level"
+                      value={activeFuzzy.inputs.Academic}
+                      mu={activeFuzzy.mu?.Academic}
+                      compact
+                    />
+                    <FuzzyMembershipChart
+                      mode="input"
+                      title="Skills Level"
+                      value={activeFuzzy.inputs.Skills}
+                      mu={activeFuzzy.mu?.Skills}
+                      compact
+                    />
+                    <FuzzyMembershipChart
+                      mode="input"
+                      title="Interest Level"
+                      value={activeFuzzy.inputs.Interest}
+                      mu={activeFuzzy.mu?.Interest}
+                      compact
+                    />
+                  </div>
 
-                {defaultLogic.trace.length === 0 ? (
-                  <p className="trace-empty">No default rules applicable.</p>
-                ) : (
-                  <div className="trace-list">
-                    {defaultLogic.trace.map((step) => (
-                      <div
-                        key={step.rule.id}
-                        className="trace-step"
-                        data-revised={step.revised ? 'true' : 'false'}
-                      >
-                        <span className="trace-step__id">{step.rule.id}</span>
-                        <span className="trace-step__body">
-                          <span className="trace-step__prem">{step.explainedPremises.join(' AND ')}</span>
-                          <span className="trace-step__arrow">⇒</span>
-                          <span className="trace-step__concl" data-kind={step.revised ? 'non_access' : 'recommendation'}>
-                            {step.rule.then}
-                          </span>
-                          <Badge tone={step.revised ? 'danger' : 'success'}>
-                            {step.revised ? 'REVISED' : 'Kept'}
-                          </Badge>
-                          {step.revised && (
-                            <span className="trace-step__exc">
-                              Exception: {step.contrary.join(' ; ')}
+                  <div className="fuzzy-bottom-grid">
+                    <div className="trace-card" data-engine="fuzzy">
+                      <div className="trace-card__head">
+                        <span className="trace-card__title">Activated Mamdani Rules (MIN → MAX)</span>
+                        <Badge tone="accent">
+                          <span className="mono">{activeFuzzy.fired.length}</span> fired
+                        </Badge>
+                      </div>
+                      <div className="fuzzy-rule-list">
+                        {activeFuzzy.fired.map((r) => (
+                          <div key={r.id} className="fuzzy-rule-row">
+                            <span className="fuzzy-rule-id mono">{r.id}</span>
+                            <span className="fuzzy-rule-conds mono">
+                              {r.conditions.map(([v, t]) => `${v}:${t}`).join(' ∧ ')}
                             </span>
-                          )}
-                        </span>
+                            <div className="fuzzy-alpha-bar">
+                              <Meter value={r.alpha} tone={r.then === 'Élevé' ? 'accent' : r.then === 'Moyen' ? 'warning' : 'danger'} />
+                              <span className="mono fuzzy-alpha-val">α={r.alpha.toFixed(2)}</span>
+                            </div>
+                            <Badge tone={r.then === 'Élevé' ? 'accent' : r.then === 'Moyen' ? 'warning' : 'neutral'}>
+                              {r.then}
+                            </Badge>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    </div>
+
+                    <FuzzyMembershipChart
+                      mode="output"
+                      title={`Output Suitability — ${fuzzySpec} (Centroid)`}
+                      aggregatedCurve={activeFuzzy.aggregatedCurve}
+                      centroid={activeFuzzy.score}
+                    />
                   </div>
-                )}
-              </div>
-            )}
-          </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="trace-grid" data-cols={traceTab === 'both' ? '2' : '1'}>
+              {(traceTab === 'both' || traceTab === 'classical') && (
+                <div className="trace-card">
+                  <div className="trace-card__head">
+                    <span className="trace-card__title">Classical Logic (Forward Chaining)</span>
+                    <Badge tone="neutral">
+                      <span className="mono">{classical.fired.length}</span> rules fired
+                    </Badge>
+                  </div>
+
+                  {classical.fired.length === 0 ? (
+                    <p className="trace-empty">No classical rules fired.</p>
+                  ) : (
+                    <div className="trace-list">
+                      {classical.fired.map((step) => (
+                        <div key={step.rule.id} className="trace-step">
+                          <span className="trace-step__id">{step.rule.id}</span>
+                          <span className="trace-step__body">
+                            <span className="trace-step__prem">{step.explainedPremises.join(' AND ')}</span>
+                            <span className="trace-step__arrow">⇒</span>
+                            <span
+                              className="trace-step__concl"
+                              data-kind={step.rule.category}
+                            >
+                              {step.rule.then}
+                            </span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {classical.justifications.length > 0 && (
+                    <div className="trace-justif">
+                      <div className="trace-justif__title">Not recommended (why)</div>
+                      {classical.justifications.map((j) => (
+                        <div key={j.code} className="trace-justif__row">
+                          <span className="mono trace-justif__code">{j.code} ({j.ruleId})</span>
+                          <span className="trace-justif__detail">{j.failedPremises.join(' ; ')}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(traceTab === 'both' || traceTab === 'default') && (
+                <div className="trace-card" data-engine="default">
+                  <div className="trace-card__head">
+                    <span className="trace-card__title">Default Logic (Reiter W + D)</span>
+                    <Badge tone={defaultLogic.revisionIds.length > 0 ? 'warning' : 'success'}>
+                      <span className="mono">{defaultLogic.revisionIds.length}</span> revised
+                    </Badge>
+                  </div>
+
+                  {defaultLogic.trace.length === 0 ? (
+                    <p className="trace-empty">No default rules applicable.</p>
+                  ) : (
+                    <div className="trace-list">
+                      {defaultLogic.trace.map((step) => (
+                        <div
+                          key={step.rule.id}
+                          className="trace-step"
+                          data-revised={step.revised ? 'true' : 'false'}
+                        >
+                          <span className="trace-step__id">{step.rule.id}</span>
+                          <span className="trace-step__body">
+                            <span className="trace-step__prem">{step.explainedPremises.join(' AND ')}</span>
+                            <span className="trace-step__arrow">⇒</span>
+                            <span className="trace-step__concl" data-kind={step.revised ? 'non_access' : 'recommendation'}>
+                              {step.rule.then}
+                            </span>
+                            <Badge tone={step.revised ? 'danger' : 'success'}>
+                              {step.revised ? 'REVISED' : 'Kept'}
+                            </Badge>
+                            {step.revised && (
+                              <span className="trace-step__exc">
+                                Exception: {step.contrary.join(' ; ')}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <Divider />

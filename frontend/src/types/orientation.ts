@@ -103,9 +103,50 @@ export interface DefaultEvaluation {
   revisionIds: string[];
 }
 
+export type FuzzyTerm = 'Faible' | 'Moyen' | 'Élevé';
+
+export type FuzzyVar = 'Academic' | 'Skills' | 'Interest';
+
+export type FuzzySetSpec =
+  | readonly ['trap_low', number, number]
+  | readonly ['trap_high', number, number]
+  | readonly ['tri', number, number, number];
+
+export interface FuzzyRule {
+  id: string;
+  if: readonly (readonly [FuzzyVar, FuzzyTerm])[];
+  then: FuzzyTerm;
+  group: 'core' | 'coverage';
+}
+
+export interface FiredFuzzyRule {
+  id: string;
+  conditions: readonly (readonly [FuzzyVar, FuzzyTerm])[];
+  alpha: number;
+  then: FuzzyTerm;
+}
+
+export interface FuzzySpecialtyResult {
+  code: SpecialtyCode;
+  name: string;
+  score: number | null;
+  rank: number | null;
+  inputs: Record<FuzzyVar, number | null>;
+  mu: Record<FuzzyVar, Record<FuzzyTerm, number>> | null;
+  fired: FiredFuzzyRule[];
+  aggregatedCurve: number[];
+}
+
+export interface FuzzyEvaluation {
+  bySpecialty: Record<SpecialtyCode, FuzzySpecialtyResult>;
+  ranked: FuzzySpecialtyResult[];
+  topLabel: string;
+}
+
 export interface StudentEvaluation {
   classical: ClassicalEvaluation;
   defaultLogic: DefaultEvaluation;
+  fuzzy: FuzzyEvaluation;
   hasDifference: boolean;
 }
 

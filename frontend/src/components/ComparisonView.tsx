@@ -155,6 +155,7 @@ export function ComparisonView({ students, onOpenStudent }: ComparisonViewProps)
                 <th>Classical (AI · SE · CS)</th>
                 <th>Default (AI · SE · CS)</th>
                 <th>Difference</th>
+                <th>Fuzzy Top</th>
                 <th>Triggered Revisions</th>
               </tr>
             </thead>
@@ -190,6 +191,9 @@ export function ComparisonView({ students, onOpenStudent }: ComparisonViewProps)
                     <Badge tone={evaluation.hasDifference ? 'warning' : 'neutral'}>
                       {evaluation.hasDifference ? 'YES' : 'NO'}
                     </Badge>
+                  </td>
+                  <td>
+                    <span className="mono cmp-fuzzy-top">{evaluation.fuzzy.topLabel}</span>
                   </td>
                   <td>
                     <span className="mono cmp-revs">

@@ -8,6 +8,13 @@ import type {
   DefaultTraceStep,
   FactKey,
   FiredClassicalStep,
+  FiredFuzzyRule,
+  FuzzyEvaluation,
+  FuzzyRule,
+  FuzzySetSpec,
+  FuzzySpecialtyResult,
+  FuzzyTerm,
+  FuzzyVar,
   RuleCondition,
   SpecialtyCode,
   SpecialtyOutcome,
@@ -287,9 +294,166 @@ export function runDefaultReasoning(facts: StudentFacts): DefaultEvaluation {
 export function evaluateStudent(facts: StudentFacts): StudentEvaluation {
   const classical = runClassicalForwardChaining(facts);
   const defaultLogic = runDefaultReasoning(facts);
+  const fuzzy = runFuzzyReasoning(facts);
   return {
     classical,
     defaultLogic,
+    fuzzy,
     hasDifference: classical.combo !== defaultLogic.combo,
   };
+}
+
+// ---------- Fuzzy Logic (Mamdani: Fuzzification -> MIN/MAX -> Centroid) ----------
+export const FUZZY_TERMS: readonly FuzzyTerm[] = ['Faible', 'Moyen', 'Élevé'];
+
+export const FUZZY_INPUTS: Record<SpecialtyCode, { academic: readonly FactKey[]; skills: readonly FactKey[]; interest: FactKey }> = {
+  AI: { academic: ['Algorithms', 'Mathematics'], skills: ['AlgorithmicSkill', 'AnalyticalSkill'], interest: 'InterestAI' },
+  SE: { academic: ['Algorithms', 'Programming'], skills: ['ProgrammingSkill', 'AlgorithmicSkill'], interest: 'InterestSE' },
+  CS: { academic: ['Algorithms'], skills: ['NetworkSkill', 'AnalyticalSkill'], interest: 'InterestCS' },
+};
+
+export const FUZZY_INPUT_SETS: Record<FuzzyTerm, FuzzySetSpec> = {
+  Faible: ['trap_low', 6, 11],
+  Moyen: ['tri', 6, 11, 16],
+  Élevé: ['trap_high', 11, 16],
+};
+
+export const FUZZY_OUTPUT_SETS: Record<FuzzyTerm, FuzzySetSpec> = {
+  Faible: ['trap_low', 20, 45],
+  Moyen: ['tri', 25, 50, 75],
+  Élevé: ['trap_high', 55, 85],
+};
+
+export const FUZZY_RULES: readonly FuzzyRule[] = [
+  // Core 6 rules (TP_RCR_Logique_Floue_Application.md)
+  { id: 'F1',  if: [['Academic', 'Élevé'],  ['Skills', 'Élevé'],  ['Interest', 'Élevé']],  then: 'Élevé',  group: 'core' },
+  { id: 'F2',  if: [['Academic', 'Élevé'],  ['Skills', 'Moyen'],  ['Interest', 'Élevé']],  then: 'Élevé',  group: 'core' },
+  { id: 'F3',  if: [['Academic', 'Moyen'],  ['Skills', 'Moyen'],  ['Interest', 'Moyen']],  then: 'Moyen',  group: 'core' },
+  { id: 'F4',  if: [['Academic', 'Faible'], ['Skills', 'Faible']],                         then: 'Faible', group: 'core' },
+  { id: 'F5',  if: [['Academic', 'Élevé'],  ['Interest', 'Faible']],                       then: 'Moyen',  group: 'core' },
+  { id: 'F6',  if: [['Academic', 'Faible'], ['Skills', 'Élevé'],  ['Interest', 'Élevé']],  then: 'Moyen',  group: 'core' },
+  // Coverage rules (0 dead zones on [0, 20]^3)
+  { id: 'F7',  if: [['Academic', 'Élevé'],  ['Skills', 'Élevé'],  ['Interest', 'Moyen']],  then: 'Élevé',  group: 'coverage' },
+  { id: 'F8',  if: [['Academic', 'Élevé'],  ['Skills', 'Moyen'],  ['Interest', 'Moyen']],  then: 'Moyen',  group: 'coverage' },
+  { id: 'F9',  if: [['Academic', 'Élevé'],  ['Skills', 'Faible'], ['Interest', 'Élevé']],  then: 'Moyen',  group: 'coverage' },
+  { id: 'F10', if: [['Academic', 'Élevé'],  ['Skills', 'Faible'], ['Interest', 'Moyen']],  then: 'Moyen',  group: 'coverage' },
+  { id: 'F11', if: [['Academic', 'Moyen'],  ['Skills', 'Élevé'],  ['Interest', 'Élevé']],  then: 'Élevé',  group: 'coverage' },
+  { id: 'F12', if: [['Academic', 'Moyen'],  ['Interest', 'Élevé']],                        then: 'Moyen',  group: 'coverage' },
+  { id: 'F13', if: [['Academic', 'Moyen'],  ['Interest', 'Faible']],                       then: 'Faible', group: 'coverage' },
+  { id: 'F14', if: [['Academic', 'Moyen'],  ['Skills', 'Faible'], ['Interest', 'Moyen']],  then: 'Faible', group: 'coverage' },
+  { id: 'F15', if: [['Academic', 'Moyen'],  ['Skills', 'Élevé'],  ['Interest', 'Moyen']],  then: 'Moyen',  group: 'coverage' },
+  { id: 'F16', if: [['Academic', 'Faible'], ['Interest', 'Faible']],                       then: 'Faible', group: 'coverage' },
+  { id: 'F17', if: [['Academic', 'Faible'], ['Skills', 'Moyen'],  ['Interest', 'Moyen']],  then: 'Faible', group: 'coverage' },
+  { id: 'F18', if: [['Academic', 'Faible'], ['Skills', 'Moyen'],  ['Interest', 'Élevé']],  then: 'Moyen',  group: 'coverage' },
+  { id: 'F19', if: [['Academic', 'Faible'], ['Skills', 'Élevé'],  ['Interest', 'Moyen']],  then: 'Moyen',  group: 'coverage' },
+];
+
+export function membership(x: number, spec: FuzzySetSpec): number {
+  if (spec[0] === 'trap_low') {
+    const [, a, b] = spec;
+    return x <= a ? 1 : x >= b ? 0 : (b - x) / (b - a);
+  }
+  if (spec[0] === 'trap_high') {
+    const [, a, b] = spec;
+    return x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a);
+  }
+  const [, a, b, c] = spec;
+  if (x <= a || x >= c) return 0;
+  if (x === b) return 1;
+  return x < b ? (x - a) / (b - a) : (c - x) / (c - b);
+}
+
+function avgKnown(values: (number | null)[]): number | null {
+  const known = values.filter((v): v is number => v !== null);
+  return known.length > 0 ? known.reduce((s, v) => s + v, 0) / known.length : null;
+}
+
+export function runFuzzyReasoning(facts: StudentFacts): FuzzyEvaluation {
+  const rawResults: FuzzySpecialtyResult[] = SPECIALTY_CODES.map((code) => {
+    const spec = FUZZY_INPUTS[code];
+    const acad = avgKnown(spec.academic.map((k) => facts[k]));
+    const skills = avgKnown(spec.skills.map((k) => facts[k]));
+    const interest = facts[spec.interest];
+
+    if (acad === null || skills === null || interest === null) {
+      return {
+        code,
+        name: SPECIALTIES[code],
+        score: null,
+        rank: null,
+        inputs: { Academic: acad, Skills: skills, Interest: interest },
+        mu: null,
+        fired: [],
+        aggregatedCurve: [],
+      };
+    }
+
+    const round2 = (n: number) => Number(n.toFixed(2));
+    const vals: Record<FuzzyVar, number> = { Academic: acad, Skills: skills, Interest: interest };
+    const mu = {} as Record<FuzzyVar, Record<FuzzyTerm, number>>;
+    for (const v of ['Academic', 'Skills', 'Interest'] as FuzzyVar[]) {
+      mu[v] = {
+        Faible: membership(vals[v], FUZZY_INPUT_SETS.Faible),
+        Moyen: membership(vals[v], FUZZY_INPUT_SETS.Moyen),
+        Élevé: membership(vals[v], FUZZY_INPUT_SETS.Élevé),
+      };
+    }
+
+    const agg: Record<FuzzyTerm, number> = { Faible: 0, Moyen: 0, Élevé: 0 };
+    const fired: FiredFuzzyRule[] = [];
+    for (const rule of FUZZY_RULES) {
+      const alpha = Math.min(...rule.if.map(([v, t]) => mu[v][t]));
+      if (alpha > 0) {
+        fired.push({ id: rule.id, conditions: rule.if, alpha, then: rule.then });
+        if (alpha > agg[rule.then]) agg[rule.then] = alpha;
+      }
+    }
+
+    const aggregatedCurve: number[] = [];
+    let num = 0;
+    let den = 0;
+    for (let z = 0; z <= 100; z += 1) {
+      const m = Math.max(
+        ...FUZZY_TERMS.map((t) => Math.min(agg[t], membership(z, FUZZY_OUTPUT_SETS[t]))),
+      );
+      aggregatedCurve.push(m);
+      num += z * m;
+      den += m;
+    }
+
+    const score = den > 0 ? Number((num / den).toFixed(1)) : null;
+
+    return {
+      code,
+      name: SPECIALTIES[code],
+      score,
+      rank: null,
+      inputs: { Academic: round2(acad), Skills: round2(skills), Interest: round2(interest) },
+      mu,
+      fired,
+      aggregatedCurve,
+    };
+  });
+
+  const ranked = [...rawResults].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  let rankIdx = 1;
+  for (const r of ranked) {
+    if (r.score !== null) {
+      r.rank = rankIdx++;
+    }
+  }
+
+  const bySpecialty = Object.fromEntries(rawResults.map((r) => [r.code, r])) as Record<SpecialtyCode, FuzzySpecialtyResult>;
+
+  const scored = ranked.filter((r) => r.score !== null);
+  let topLabel = 'N/A';
+  if (scored.length > 0) {
+    const maxScore = scored[0].score!;
+    const leaders = scored.filter((r) => r.score === maxScore);
+    topLabel = leaders.length > 1
+      ? `Tie ${maxScore.toFixed(1)}%`
+      : `${leaders[0].code} ${maxScore.toFixed(1)}%`;
+  }
+
+  return { bySpecialty, ranked, topLabel };
 }

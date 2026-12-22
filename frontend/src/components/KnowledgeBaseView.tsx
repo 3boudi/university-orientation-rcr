@@ -10,8 +10,11 @@ import {
   CLASSICAL_RULES,
   DEFAULT_RULES,
   DOMAIN_CRITERIA,
+  FUZZY_INPUTS,
+  FUZZY_RULES,
   formatCondition,
 } from '../data/reasoningEngine';
+import { FuzzyMembershipChart } from './FuzzyMembershipChart';
 import type { ClassicalRuleCategory } from '../types/orientation';
 
 type RuleFilter = 'all' | ClassicalRuleCategory;
@@ -269,6 +272,78 @@ export function KnowledgeBaseView() {
               <div className="kb-rule-row__target">
                 <Badge tone="neutral">
                   <span className="mono">{rule.specialty}</span>
+                </Badge>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      {/* 5. Fuzzy Logic Membership Functions & Rules (Mamdani) */}
+      <section className="panel">
+        <div className="panel__head">
+          <div>
+            <h2 className="panel__title">Fuzzy Logic — Membership Functions &amp; Rules (Mamdani)</h2>
+            <p className="panel__subtitle">
+              3 linguistic inputs (<span className="mono">0–20</span>), 1 suitability output (<span className="mono">0–100</span>), and <span className="mono">F1–F19</span> rules (<span className="mono">0</span> dead zones)
+            </p>
+          </div>
+          <Badge tone="accent">
+            <span className="mono">{FUZZY_RULES.length}</span> rules
+          </Badge>
+        </div>
+
+        <div className="kb-fuzzy-charts">
+          <FuzzyMembershipChart mode="input" title="Input Membership Functions (Academic · Skills · Interest)" />
+          <FuzzyMembershipChart mode="output" title="Output Membership Functions (Suitability 0–100)" />
+        </div>
+
+        <div className="kb-fuzzy-inputs">
+          {SPECIALTY_CODES.map((code) => {
+            const spec = FUZZY_INPUTS[code];
+            return (
+              <div key={code} className="kb-fuzzy-input-row">
+                <span className="kb-spec-card__code">{code}</span>
+                <span className="mono">Academic = avg({spec.academic.join(', ')})</span>
+                <span className="mono">Skills = avg({spec.skills.join(', ')})</span>
+                <span className="mono">Interest = {spec.interest}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="kb-rules-list">
+          {FUZZY_RULES.map((rule) => (
+            <div key={rule.id} className="kb-rule-row">
+              <div className="kb-rule-row__id">
+                <span className="kb-rule-code">{rule.id}</span>
+                <Badge tone={rule.group === 'core' ? 'accent' : 'neutral'}>
+                  {rule.group === 'core' ? 'Core TP' : 'Coverage'}
+                </Badge>
+              </div>
+
+              <div className="kb-rule-row__expr">
+                <div className="kb-rule-row__premises">
+                  {rule.if.map(([v, t], idx) => (
+                    <span key={`${v}-${t}`} className="kb-rule-cond">
+                      {idx > 0 && <span className="kb-rule-op">AND</span>}
+                      <span className="kb-cond-pill">{v} is {t}</span>
+                    </span>
+                  ))}
+                </div>
+                <span className="kb-rule-arrow" aria-hidden="true">
+                  <Icon name="arrow" size={14} />
+                </span>
+                <span
+                  className="kb-conclusion-pill"
+                  data-kind={rule.then === 'Élevé' ? 'recommendation' : rule.then === 'Moyen' ? 'dominance' : 'non_access'}
+                >
+                  Suitability is {rule.then}
+                </span>
+              </div>
+
+              <div className="kb-rule-row__target">
+                <Badge tone="neutral">
+                  <span className="mono">Mamdani</span>
                 </Badge>
               </div>
             </div>
