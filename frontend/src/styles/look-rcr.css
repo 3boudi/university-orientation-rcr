@@ -1292,7 +1292,224 @@ input {
 .cmp-fuzzy-top {
   font-size: 12px;
   font-weight: 600;
+  color: #c026d3;
+}
+
+.cmp-kpis--6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+/* 3-Paradigm Matrix Table */
+.matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.8px;
+}
+
+.matrix-table th {
+  text-align: left;
+  padding: 11px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+  background: var(--ss-canvas);
+  border-bottom: 1px solid var(--ss-line);
+  border-right: 1px solid var(--ss-line-faint);
+}
+
+.matrix-table th:last-child {
+  border-right: 0;
+}
+
+.matrix-th--cls {
+  border-top: 2px solid var(--ss-accent);
+}
+
+.matrix-th--def {
+  border-top: 2px solid var(--ss-warning);
+  color: var(--ss-warning-text) !important;
+}
+
+.matrix-th--fuz {
+  border-top: 2px solid #c026d3;
+  color: #c026d3 !important;
+}
+
+.matrix-table td {
+  padding: 11px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ss-line-faint);
+  border-right: 1px solid var(--ss-line-faint);
+}
+
+.matrix-table td:last-child {
+  border-right: 0;
+}
+
+.matrix-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.matrix-axis {
+  width: 19%;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+  background: var(--ss-canvas);
+}
+
+.matrix-tag {
+  display: inline-block;
+  font-family: var(--ss-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  margin-bottom: 5px;
+}
+
+.matrix-tag--cls {
+  background: var(--ss-accent-soft);
   color: var(--ss-accent-text);
+}
+
+.matrix-tag--def {
+  background: var(--ss-warning-soft);
+  color: var(--ss-warning-text);
+}
+
+.matrix-tag--fuz {
+  background: rgba(192, 38, 211, 0.16);
+  color: #d946ef;
+}
+
+.matrix-text {
+  font-size: 12.2px;
+  color: var(--ss-text);
+  line-height: 1.42;
+}
+
+/* Worked Examples Grid */
+.case-grid {
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  background-color: var(--ss-canvas);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.case-card {
+  border: 0;
+  padding: 14px;
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-tile);
+  border-top: 2.5px solid var(--ss-accent);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.case-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--ss-shadow-card);
+}
+
+.case-card[data-tone="warning"] {
+  border-top-color: var(--ss-warning);
+}
+
+.case-card[data-tone="accent"] {
+  border-top-color: #c026d3;
+}
+
+.case-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.case-card__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+}
+
+.case-card__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.case-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--ss-radius-sm);
+  background: var(--ss-canvas);
+  font-size: 12px;
+  color: var(--ss-text);
+}
+
+.case-row[data-kind="cls"] {
+  border-left: 2.5px solid var(--ss-accent);
+}
+
+.case-row[data-kind="def"] {
+  border-left: 2.5px solid var(--ss-warning);
+}
+
+.case-row[data-kind="fuz"] {
+  border-left: 2.5px solid #c026d3;
+}
+
+.case-fuzzy {
+  font-size: 12px;
+  font-weight: 700;
+  color: #d946ef;
+}
+
+.case-card__note {
+  margin: 0;
+  font-size: 11.8px;
+  color: var(--ss-text-faint);
+  line-height: 1.4;
+}
+
+.fuzzy-mini-scores {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fuzzy-mini-chip {
+  min-width: 32px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--ss-well);
+  color: var(--ss-text);
+}
+
+.fuzzy-mini-chip[data-top="true"] {
+  background: rgba(192, 38, 211, 0.16);
+  color: #d946ef;
+}
+
+.fuzzy-mini-chip[data-na="true"] {
+  color: var(--ss-text-faint);
+  font-style: italic;
 }
 
 /* Fuzzy Logic Membership Charts & Trace Panel */
@@ -1478,6 +1695,8 @@ input {
   .studio-hero,
   .trace-grid,
   .cmp-kpis,
+  .cmp-kpis--6,
+  .case-grid,
   .mf-grid-3,
   .fuzzy-bottom-grid,
   .kb-fuzzy-charts {
