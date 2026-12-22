@@ -3,6 +3,7 @@ import { buildAllFacts } from './data/knowledgeBase';
 import { TopBar } from './components/TopBar';
 import { StudentList, type SpecialtyFilter } from './components/StudentList';
 import { StudentDetail } from './components/StudentDetail';
+import { ComparisonView } from './components/ComparisonView';
 import { KnowledgeBaseView } from './components/KnowledgeBaseView';
 import type { FactKey, StudentFacts, WorkspaceView } from './types/orientation';
 
@@ -12,7 +13,7 @@ const STUDENT_NAMES = Object.keys(INITIAL_FACTS);
 function readInitialView(): WorkspaceView {
   const params = new URLSearchParams(window.location.search);
   const v = params.get('view');
-  if (v === 'knowledge' || v === 'students') return v;
+  if (v === 'knowledge' || v === 'comparison' || v === 'students') return v;
   return 'students';
 }
 
@@ -68,6 +69,11 @@ export function App() {
     }));
   };
 
+  const handleOpenFromComparison = (name: string) => {
+    setSelectedName(name);
+    setView('students');
+  };
+
   return (
     <div className="app-shell look-rcr" data-theme={dark ? 'dark' : 'light'}>
       <TopBar
@@ -98,6 +104,13 @@ export function App() {
               onReset={handleResetStudent}
             />
           </div>
+        )}
+
+        {view === 'comparison' && (
+          <ComparisonView
+            students={students}
+            onOpenStudent={handleOpenFromComparison}
+          />
         )}
 
         {view === 'knowledge' && <KnowledgeBaseView />}

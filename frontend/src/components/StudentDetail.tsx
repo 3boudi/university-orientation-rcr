@@ -1,10 +1,12 @@
-import { Avatar, Badge, Button, Chart, Check, Divider, Meter } from '../kit';
+import { useState } from 'react';
+import { Avatar, Badge, Button, Chart, Check, Divider, Meter, Segmented } from '../kit';
 import {
   CRITERIA,
   computeAcademicAverage,
   evaluateAccessConditions,
 } from '../data/knowledgeBase';
-import type { FactKey, StudentFacts } from '../types/orientation';
+import { evaluateStudent } from '../data/reasoningEngine';
+import type { FactKey, SpecialtyStatusLetter, StudentFacts } from '../types/orientation';
 
 interface StudentDetailProps {
   name: string;
@@ -14,11 +16,26 @@ interface StudentDetailProps {
   onReset: () => void;
 }
 
+type TraceTab = 'both' | 'classical' | 'default';
+
+const TRACE_TABS: { id: TraceTab; label: string }[] = [
+  { id: 'both', label: 'Side by Side' },
+  { id: 'classical', label: 'Classical' },
+  { id: 'default', label: 'Default (Reiter)' },
+];
+
 const GROUP_META: { key: keyof typeof CRITERIA; title: string }[] = [
   { key: 'academic_results', title: 'Academic Results' },
   { key: 'skills', title: 'Skills' },
   { key: 'interests', title: 'Specialty Interests' },
 ];
+
+function badgeToneForLetter(letter: SpecialtyStatusLetter): 'accent' | 'success' | 'danger' | 'warning' {
+  if (letter === 'R') return 'accent';
+  if (letter === 'A') return 'success';
+  if (letter === 'N') return 'danger';
+  return 'warning';
+}
 
 export function StudentDetail({
   name,
@@ -27,9 +44,10 @@ export function StudentDetail({
   onUpdateFact,
   onReset,
 }: StudentDetailProps) {
+  const [traceTab, setTraceTab] = useState<TraceTab>('both');
+
   const accessResults = evaluateAccessConditions(facts);
-  const accessibleCount = accessResults.filter((r) => r.accessible === true).length;
-  const uncertainCount = accessResults.filter((r) => r.accessible === null).length;
+  const { classical, defaultLogic, hasDifference } = evaluateStudent(facts);
   const avg = computeAcademicAverage(facts);
 
   const profileSeries = [
@@ -61,6 +79,7 @@ export function StudentDetail({
   };
 
   const hasMissingValues = profileSeries.some((value) => value === null);
+  const traceTabIndex = Math.max(0, TRACE_TABS.findIndex((t) => t.id === traceTab));
 
   return (
     <section className="panel" aria-label={`${name} dossier`}>
@@ -70,21 +89,26 @@ export function StudentDetail({
           <div>
             <h1 className="panel__title">{name}</h1>
             <p className="panel__subtitle">
-              {accessibleCount} accessible specialt{accessibleCount === 1 ? 'y' : 'ies'}
-              {uncertainCount > 0 ? ` · ${uncertainCount} uncertain` : ''}
+              Classical <span className="mono">{classical.combo}</span>
+              {' · '}
+              Default <span className="mono">{defaultLogic.combo}</span>
+              {hasDifference ? ' · differs (C ≠ D)' : ' · matches'}
               {isModified ? ' · live edited' : ''}
             </p>
           </div>
         </div>
 
-        <Button
-          variant={isModified ? 'primary' : 'secondary'}
-          size="medium"
-          onClick={isModified ? onReset : undefined}
-          style={!isModified ? { opacity: 0.5, pointerEvents: 'none' } : undefined}
-        >
-          Reset
-        </Button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {hasDifference && <Badge tone="warning">Difference: YES</Badge>}
+          <Button
+            variant={isModified ? 'primary' : 'secondary'}
+            size="medium"
+            onClick={isModified ? onReset : undefined}
+            style={!isModified ? { opacity: 0.5, pointerEvents: 'none' } : undefined}
+          >
+            Reset
+          </Button>
+        </div>
       </div>
 
       <div className="detail-body">
@@ -98,7 +122,7 @@ export function StudentDetail({
             </div>
             <span className="studio-hero__caption">
               {avg === null
-                ? 'Complete academic results are needed to calculate the average'
+                ? 'Missing grades present — Classical stays unknown (?) while Default applies Reiter rules'
                 : 'Academic average (Algorithms, Programming, Mathematics)'}
             </span>
           </div>
@@ -106,7 +130,7 @@ export function StudentDetail({
           <div className="studio-hero__chart" aria-label="10-criteria profile curve">
             {hasMissingValues ? (
               <span className="studio-hero__chart-missing">
-                Profile curve unavailable while values are missing
+                Profile curve unavailable while values are missing (null)
               </span>
             ) : (
               <>
@@ -128,47 +152,182 @@ export function StudentDetail({
           </div>
         </div>
 
+        {/* Specialty Outcomes: Classical vs Default */}
         <div className="criteria-section">
-          <h3 className="criteria-section__title">Specialty Access Conditions</h3>
+          <h3 className="criteria-section__title">Specialty Conclusions (Classical vs. Default Reasoning)</h3>
           <div className="access-grid">
-            {accessResults.map((item) => (
-              <div
-                key={item.code}
-                className="access-item"
-                data-accessible={item.accessible === null ? 'unknown' : String(item.accessible)}
-                data-specialty={item.code}
-              >
-                <div className="access-item__top">
-                  <span className="access-item__left">
-                    <Check on={item.accessible === true} size={16} />
-                    <span className="access-item__code">{item.code}</span>
-                  </span>
-                  <Badge tone={item.accessible === true ? 'success' : 'neutral'}>
-                    {item.accessible === true ? 'Accessible' : item.accessible === null ? 'Unknown' : 'Not met'}
-                  </Badge>
-                </div>
-                <span className="access-item__name">{item.name}</span>
-                <div className="access-checks">
-                  {item.checks.map((check) => (
-                    <div
-                      key={check.criterion}
-                      className="access-check"
-                      data-met={check.met === null ? 'unknown' : String(check.met)}
-                    >
-                      <span>{check.criterion}</span>
-                      <span className="access-check__val">
-                        {check.actual === null ? 'Unknown' : check.actual} / ≥{check.required}
-                      </span>
+            {accessResults.map((item, idx) => {
+              const clsOutcome = classical.outcomes[idx];
+              const defOutcome = defaultLogic.outcomes[idx];
+              const differs = clsOutcome.letter !== defOutcome.letter;
+              return (
+                <div
+                  key={item.code}
+                  className="access-item"
+                  data-accessible={clsOutcome.letter === 'R' || clsOutcome.letter === 'A' ? 'true' : clsOutcome.letter === '?' ? 'unknown' : 'false'}
+                  data-specialty={item.code}
+                >
+                  <div className="access-item__top">
+                    <span className="access-item__left">
+                      <Check on={clsOutcome.letter === 'R' || defOutcome.letter === 'R'} size={16} />
+                      <span className="access-item__code">{item.code}</span>
+                    </span>
+                    {differs && <Badge tone="warning">C ≠ D</Badge>}
+                  </div>
+                  <span className="access-item__name">{item.name}</span>
+
+                  <div className="outcome-pair">
+                    <div className="outcome-row">
+                      <span className="outcome-row__engine">Classical</span>
+                      <Badge tone={badgeToneForLetter(clsOutcome.letter)}>
+                        <span className="mono">{clsOutcome.letter}</span> · {clsOutcome.label}
+                      </Badge>
                     </div>
-                  ))}
+                    <div className="outcome-row">
+                      <span className="outcome-row__engine">Default</span>
+                      <Badge tone={badgeToneForLetter(defOutcome.letter)}>
+                        <span className="mono">{defOutcome.letter}</span> · {defOutcome.label}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="access-checks">
+                    {item.checks.map((check) => (
+                      <div
+                        key={check.criterion}
+                        className="access-check"
+                        data-met={check.met === null ? 'unknown' : String(check.met)}
+                      >
+                        <span>{check.criterion}</span>
+                        <span className="access-check__val">
+                          {check.actual === null ? 'null' : check.actual} / ≥{check.required}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         <Divider />
 
+        {/* Live Proof Traces */}
+        <div className="criteria-section">
+          <div className="trace-head">
+            <h3 className="criteria-section__title">Live Deduction &amp; Revision Trace</h3>
+            <div style={{ width: 340, maxWidth: '100%' }}>
+              <Segmented
+                value={traceTabIndex}
+                items={TRACE_TABS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className="seg-btn"
+                    aria-pressed={traceTab === t.id}
+                    onClick={() => setTraceTab(t.id)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              />
+            </div>
+          </div>
+
+          <div className="trace-grid" data-cols={traceTab === 'both' ? '2' : '1'}>
+            {(traceTab === 'both' || traceTab === 'classical') && (
+              <div className="trace-card">
+                <div className="trace-card__head">
+                  <span className="trace-card__title">Classical Logic (Forward Chaining)</span>
+                  <Badge tone="neutral">
+                    <span className="mono">{classical.fired.length}</span> rules fired
+                  </Badge>
+                </div>
+
+                {classical.fired.length === 0 ? (
+                  <p className="trace-empty">No classical rules fired.</p>
+                ) : (
+                  <div className="trace-list">
+                    {classical.fired.map((step) => (
+                      <div key={step.rule.id} className="trace-step">
+                        <span className="trace-step__id">{step.rule.id}</span>
+                        <span className="trace-step__body">
+                          <span className="trace-step__prem">{step.explainedPremises.join(' AND ')}</span>
+                          <span className="trace-step__arrow">⇒</span>
+                          <span
+                            className="trace-step__concl"
+                            data-kind={step.rule.category}
+                          >
+                            {step.rule.then}
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {classical.justifications.length > 0 && (
+                  <div className="trace-justif">
+                    <div className="trace-justif__title">Not recommended (why)</div>
+                    {classical.justifications.map((j) => (
+                      <div key={j.code} className="trace-justif__row">
+                        <span className="mono trace-justif__code">{j.code} ({j.ruleId})</span>
+                        <span className="trace-justif__detail">{j.failedPremises.join(' ; ')}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(traceTab === 'both' || traceTab === 'default') && (
+              <div className="trace-card" data-engine="default">
+                <div className="trace-card__head">
+                  <span className="trace-card__title">Default Logic (Reiter W + D)</span>
+                  <Badge tone={defaultLogic.revisionIds.length > 0 ? 'warning' : 'success'}>
+                    <span className="mono">{defaultLogic.revisionIds.length}</span> revised
+                  </Badge>
+                </div>
+
+                {defaultLogic.trace.length === 0 ? (
+                  <p className="trace-empty">No default rules applicable.</p>
+                ) : (
+                  <div className="trace-list">
+                    {defaultLogic.trace.map((step) => (
+                      <div
+                        key={step.rule.id}
+                        className="trace-step"
+                        data-revised={step.revised ? 'true' : 'false'}
+                      >
+                        <span className="trace-step__id">{step.rule.id}</span>
+                        <span className="trace-step__body">
+                          <span className="trace-step__prem">{step.explainedPremises.join(' AND ')}</span>
+                          <span className="trace-step__arrow">⇒</span>
+                          <span className="trace-step__concl" data-kind={step.revised ? 'non_access' : 'recommendation'}>
+                            {step.rule.then}
+                          </span>
+                          <Badge tone={step.revised ? 'danger' : 'success'}>
+                            {step.revised ? 'REVISED' : 'Kept'}
+                          </Badge>
+                          {step.revised && (
+                            <span className="trace-step__exc">
+                              Exception: {step.contrary.join(' ; ')}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <Divider />
+
+        {/* Live Editable Facts */}
         {GROUP_META.map((group) => {
           const keys = CRITERIA[group.key] as FactKey[];
           return (
@@ -183,7 +342,7 @@ export function StudentDetail({
                       <span className="fact-row__label">{factKey}</span>
                       <span className="fact-row__meter">
                         {value === null ? (
-                          <span className="fact-row__missing">Unknown</span>
+                          <span className="fact-row__missing">Unknown (null)</span>
                         ) : (
                           <Meter value={value / 20} tone={tone} />
                         )}
@@ -202,6 +361,7 @@ export function StudentDetail({
                           min={0}
                           max={20}
                           step={0.5}
+                          placeholder="—"
                           className="stepper__input"
                           value={value ?? ''}
                           onChange={(e) => handleNumberChange(factKey, e.target.value)}

@@ -10,7 +10,8 @@ interface TopBarProps {
 }
 
 const NAV_ITEMS: { id: WorkspaceView; label: string }[] = [
-  { id: 'students', label: 'Students' },
+  { id: 'students', label: 'Students & Reasoning' },
+  { id: 'comparison', label: 'Comparison Table' },
   { id: 'knowledge', label: 'Specialties & Rules' },
 ];
 

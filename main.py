@@ -182,7 +182,8 @@ def main() -> None:
         if c_combo != d_combo:
             diff_profiles += 1
 
-        summary.append((name, c_combo, d_combo, ", ".join(revisions) or "-"))
+        diff_label = "OUI" if c_combo != d_combo else "NON"
+        summary.append((name, c_combo, d_combo, diff_label))
 
         print("Justification classique (spécialités non recommandées) :")
         any_missing = False
@@ -197,15 +198,14 @@ def main() -> None:
             print("  Toutes les spécialités sont recommandées.")
 
     print("\n==================== TESTS & COMPARAISON ====================")
-    print(f"{'Nom':<12} | Classique | Défaut  | Révisions")
-    print("-" * 52)
-    for name, c_combo, d_combo, revs in summary:
-        mark = " *" if c_combo != d_combo else ""
-        print(f"{name:<12} |   {c_combo}   |  {d_combo}  | {revs}{mark}")
+    print(f"{'Nom':<12} | Classique | Défaut  | Différence")
+    print("-" * 48)
+    for name, c_combo, d_combo, diff_label in summary:
+        print(f"{name:<12} |   {c_combo}   |  {d_combo}  | {diff_label}")
     print(f"\nTotal étudiants : {len(summary)} (dont {incomplete_count} avec accès inconnu '?' en classique)")
     print(f"Combinaisons complètes classiques : {len(complete_combinations)} / 17")
     print(f"Profils avec révision (défaut)    : {revised_profiles}")
-    print(f"Profils différents (* C vs D)     : {diff_profiles}")
+    print(f"Profils différents (C vs D)       : {diff_profiles}")
 
 
 if __name__ == "__main__":

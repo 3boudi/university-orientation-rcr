@@ -1,8 +1,8 @@
 import { Avatar, Badge, Icon, Row, Segmented } from '../kit';
-import { computeAcademicAverage, evaluateAccessConditions } from '../data/knowledgeBase';
+import { evaluateStudent } from '../data/reasoningEngine';
 import type { SpecialtyCode, StudentFacts } from '../types/orientation';
 
-export type SpecialtyFilter = 'ALL' | SpecialtyCode;
+export type SpecialtyFilter = 'ALL' | SpecialtyCode | 'DIFF';
 
 interface StudentListProps {
   students: Record<string, StudentFacts>;
@@ -19,6 +19,7 @@ const FILTERS: { id: SpecialtyFilter; label: string }[] = [
   { id: 'AI', label: 'AI' },
   { id: 'SE', label: 'SE' },
   { id: 'CS', label: 'CS' },
+  { id: 'DIFF', label: 'Diff' },
 ];
 
 export function StudentList({
@@ -30,12 +31,20 @@ export function StudentList({
   filter,
   onFilterChange,
 }: StudentListProps) {
-  const entries = Object.entries(students).filter(([name, facts]) => {
+  const evaluatedEntries = Object.entries(students).map(([name, facts]) => ({
+    name,
+    facts,
+    evaluation: evaluateStudent(facts),
+  }));
+
+  const entries = evaluatedEntries.filter(({ name, evaluation }) => {
     const matchesSearch = name.toLowerCase().includes(search.trim().toLowerCase());
     if (!matchesSearch) return false;
     if (filter === 'ALL') return true;
-    const access = evaluateAccessConditions(facts);
-    return access.some((item) => item.code === filter && item.accessible === true);
+    if (filter === 'DIFF') return evaluation.hasDifference;
+    return evaluation.classical.outcomes.some(
+      (item) => item.code === filter && (item.letter === 'A' || item.letter === 'R'),
+    );
   });
 
   const filterIndex = Math.max(
@@ -89,12 +98,8 @@ export function StudentList({
         {entries.length === 0 ? (
           <div className="empty-state">No students match this filter.</div>
         ) : (
-          entries.map(([name, facts]) => {
-            const access = evaluateAccessConditions(facts);
-            const accessibleCodes = access.filter((a) => a.accessible === true).map((a) => a.code);
-            const uncertainCodes = access.filter((a) => a.accessible === null).map((a) => a.code);
-            const avg = computeAcademicAverage(facts);
-
+          entries.map(({ name, evaluation }) => {
+            const { classical, defaultLogic, hasDifference } = evaluation;
             return (
               <button
                 key={name}
@@ -109,16 +114,18 @@ export function StudentList({
                   lead={<Avatar name={name} size={28} />}
                   title={name}
                   subtitle={
-                    accessibleCodes.length > 0
-                      ? `Access: ${accessibleCodes.join(', ')}${uncertainCodes.length > 0 ? ` · Unknown: ${uncertainCodes.join(', ')}` : ''}`
-                      : uncertainCodes.length > 0
-                        ? `No confirmed access · Unknown: ${uncertainCodes.join(', ')}`
-                        : 'No direct access'
+                    <span className="mono student-row-combos">
+                      C: {classical.combo} · D: {defaultLogic.combo}
+                    </span>
                   }
                   meta={
-                    <Badge tone={accessibleCodes.length > 0 ? 'accent' : 'neutral'}>
-                      <span className="mono">{avg === null ? '—' : avg.toFixed(1)}</span>
-                    </Badge>
+                    hasDifference ? (
+                      <Badge tone="warning">Diff</Badge>
+                    ) : (
+                      <Badge tone={classical.combo.includes('R') ? 'accent' : 'neutral'}>
+                        <span className="mono">{classical.combo.replace(/ /g, '')}</span>
+                      </Badge>
+                    )
                   }
                 />
               </button>

@@ -2,24 +2,39 @@ import { useState } from 'react';
 import { Badge, Icon, Segmented } from '../kit';
 import {
   ACCESS_CONDITIONS,
-  BASE_RULES,
   CRITERIA,
   SPECIALTIES,
   SPECIALTY_CODES,
 } from '../data/knowledgeBase';
+import {
+  CLASSICAL_RULES,
+  DEFAULT_RULES,
+  DOMAIN_CRITERIA,
+  formatCondition,
+} from '../data/reasoningEngine';
+import type { ClassicalRuleCategory } from '../types/orientation';
 
-type RuleFilter = 'all' | 'access' | 'recommendation';
+type RuleFilter = 'all' | ClassicalRuleCategory;
 
 const RULE_FILTERS: { id: RuleFilter; label: string }[] = [
-  { id: 'all', label: `All (${BASE_RULES.length})` },
+  { id: 'all', label: `All (${CLASSICAL_RULES.length})` },
   { id: 'access', label: 'Access' },
-  { id: 'recommendation', label: 'Recommendation' },
+  { id: 'non_access', label: 'Non-Access' },
+  { id: 'dominance', label: 'Beats' },
+  { id: 'recommendation', label: 'Recommend' },
 ];
+
+const CATEGORY_LABEL: Record<ClassicalRuleCategory, string> = {
+  access: 'Access',
+  non_access: 'Non-Access',
+  dominance: 'Dominance',
+  recommendation: 'Recommendation',
+};
 
 export function KnowledgeBaseView() {
   const [ruleFilter, setRuleFilter] = useState<RuleFilter>('all');
 
-  const filteredRules = BASE_RULES.filter((rule) =>
+  const filteredClassical = CLASSICAL_RULES.filter((rule) =>
     ruleFilter === 'all' ? true : rule.category === ruleFilter,
   );
 
@@ -30,13 +45,13 @@ export function KnowledgeBaseView() {
 
   return (
     <div className="kb-stack">
-      {/* 1. Specialties & Access Conditions */}
+      {/* 1. Specialties, Access Conditions & Domain Comparison Criteria */}
       <section className="panel">
         <div className="panel__head">
           <div>
-            <h2 className="panel__title">Specialties & Access Conditions</h2>
+            <h2 className="panel__title">Specialties, Access Conditions &amp; Domain Criteria</h2>
             <p className="panel__subtitle">
-              3 target specialties and their minimum admission thresholds (/20)
+              3 target specialties, admission thresholds (/20), and pairwise <span className="mono">Beats(X, Y)</span> criteria order
             </p>
           </div>
           <Badge tone="neutral">
@@ -47,6 +62,7 @@ export function KnowledgeBaseView() {
         <div className="kb-specialties">
           {SPECIALTY_CODES.map((code) => {
             const thresholds = Object.entries(ACCESS_CONDITIONS[code]);
+            const [interest, grade, skill] = DOMAIN_CRITERIA[code];
             return (
               <div key={code} className="kb-spec-card" data-specialty={code}>
                 <div className="kb-spec-card__head">
@@ -61,6 +77,10 @@ export function KnowledgeBaseView() {
                       <span className="kb-chip__val">≥ {min}</span>
                     </span>
                   ))}
+                </div>
+                <div className="kb-domain-order">
+                  <span className="kb-domain-order__lbl">Beats order:</span>
+                  <span className="mono">{interest} → {grade} → {skill}</span>
                 </div>
               </div>
             );
@@ -86,15 +106,11 @@ export function KnowledgeBaseView() {
           <div className="kb-crit-group">
             <div className="kb-crit-group__head">
               <span className="kb-crit-group__title">Academic Results</span>
-              <span className="kb-crit-group__count mono">
-                {CRITERIA.academic_results.length}
-              </span>
+              <span className="kb-crit-group__count mono">{CRITERIA.academic_results.length}</span>
             </div>
             <div className="kb-crit-group__pills">
               {CRITERIA.academic_results.map((attr) => (
-                <span key={attr} className="kb-attr-pill">
-                  {attr}
-                </span>
+                <span key={attr} className="kb-attr-pill">{attr}</span>
               ))}
             </div>
           </div>
@@ -102,15 +118,11 @@ export function KnowledgeBaseView() {
           <div className="kb-crit-group">
             <div className="kb-crit-group__head">
               <span className="kb-crit-group__title">Skills</span>
-              <span className="kb-crit-group__count mono">
-                {CRITERIA.skills.length}
-              </span>
+              <span className="kb-crit-group__count mono">{CRITERIA.skills.length}</span>
             </div>
             <div className="kb-crit-group__pills">
               {CRITERIA.skills.map((attr) => (
-                <span key={attr} className="kb-attr-pill">
-                  {attr}
-                </span>
+                <span key={attr} className="kb-attr-pill">{attr}</span>
               ))}
             </div>
           </div>
@@ -118,32 +130,88 @@ export function KnowledgeBaseView() {
           <div className="kb-crit-group">
             <div className="kb-crit-group__head">
               <span className="kb-crit-group__title">Specialty Interests</span>
-              <span className="kb-crit-group__count mono">
-                {CRITERIA.interests.length}
-              </span>
+              <span className="kb-crit-group__count mono">{CRITERIA.interests.length}</span>
             </div>
             <div className="kb-crit-group__pills">
               {CRITERIA.interests.map((attr) => (
-                <span key={attr} className="kb-attr-pill">
-                  {attr}
-                </span>
+                <span key={attr} className="kb-attr-pill">{attr}</span>
               ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. System Base Rules */}
+      {/* 3. Reiter Default Rules (D1 - D7) */}
       <section className="panel">
         <div className="panel__head">
           <div>
-            <h2 className="panel__title">System Base Rules</h2>
+            <h2 className="panel__title">Default Reasoning Rules — Reiter (D1–D7)</h2>
             <p className="panel__subtitle">
-              Formal propositional & predicate rules from <span className="mono">rules.py</span>
+              Non-monotonic rules <span className="mono">α : M(β) / γ</span> from <span className="mono">DEFAULT_RULES</span> in <span className="mono">rules.py</span>
+            </p>
+          </div>
+          <Badge tone="warning">
+            <span className="mono">{DEFAULT_RULES.length}</span> defaults
+          </Badge>
+        </div>
+
+        <div className="kb-rules-list">
+          {DEFAULT_RULES.map((rule) => (
+            <div key={rule.id} className="kb-rule-row">
+              <div className="kb-rule-row__id">
+                <span className="kb-rule-code">{rule.id}</span>
+                <Badge tone={rule.category === 'recommendation' ? 'accent' : 'neutral'}>
+                  {rule.category === 'recommendation' ? 'Recommend' : 'Access'}
+                </Badge>
+              </div>
+
+              <div className="kb-rule-row__expr">
+                <div className="kb-rule-row__premises">
+                  {rule.if.map((cond, idx) => (
+                    <span key={formatCondition(cond)} className="kb-rule-cond">
+                      {idx > 0 && <span className="kb-rule-op">AND</span>}
+                      <span className="kb-cond-pill">{formatCondition(cond)}</span>
+                    </span>
+                  ))}
+                  <span className="kb-rule-op kb-rule-op--unless">UNLESS</span>
+                  {rule.unless.map((exc, idx) => (
+                    <span key={formatCondition(exc)} className="kb-rule-cond">
+                      {idx > 0 && <span className="kb-rule-op">OR</span>}
+                      <span className="kb-cond-pill kb-cond-pill--exc">{formatCondition(exc)}</span>
+                    </span>
+                  ))}
+                </div>
+
+                <span className="kb-rule-arrow" aria-hidden="true">
+                  <Icon name="arrow" size={14} />
+                </span>
+
+                <span className="kb-conclusion-pill" data-kind={rule.category}>
+                  {rule.then}
+                </span>
+              </div>
+
+              <div className="kb-rule-row__target">
+                <Badge tone="neutral">
+                  <span className="mono">{rule.specialty}</span>
+                </Badge>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Classical Logic Rules (R1 - R12 + Beats) */}
+      <section className="panel">
+        <div className="panel__head">
+          <div>
+            <h2 className="panel__title">Classical Logic Rules (Forward Chaining)</h2>
+            <p className="panel__subtitle">
+              Monotonic propositional &amp; pairwise dominance rules from <span className="mono">RULES</span> in <span className="mono">rules.py</span>
             </p>
           </div>
 
-          <div style={{ width: 280, maxWidth: '100%' }}>
+          <div style={{ width: 440, maxWidth: '100%' }}>
             <Segmented
               value={filterIndex}
               items={RULE_FILTERS.map((item) => (
@@ -162,49 +230,49 @@ export function KnowledgeBaseView() {
         </div>
 
         <div className="kb-rules-list">
-          {filteredRules.map((rule) => {
-            const [rawPremises, rawConclusion] = rule.formula.split('=>').map((s) => s.trim());
-            const premises = rawPremises.split('AND').map((s) => s.trim());
-
-            return (
-              <div key={rule.id} className="kb-rule-row">
-                <div className="kb-rule-row__id">
-                  <span className="kb-rule-code">{rule.id}</span>
-                  <Badge tone={rule.category === 'recommendation' ? 'accent' : 'neutral'}>
-                    {rule.category === 'recommendation' ? 'Recommendation' : 'Access'}
-                  </Badge>
-                </div>
-
-                <div className="kb-rule-row__expr">
-                  <div className="kb-rule-row__premises">
-                    {premises.map((cond, idx) => (
-                      <span key={cond} className="kb-rule-cond">
-                        {idx > 0 && <span className="kb-rule-op">AND</span>}
-                        <span className="kb-cond-pill">{cond}</span>
-                      </span>
-                    ))}
-                  </div>
-
-                  <span className="kb-rule-arrow" aria-hidden="true">
-                    <Icon name="arrow" size={14} />
-                  </span>
-
-                  <span
-                    className="kb-conclusion-pill"
-                    data-kind={rule.category}
-                  >
-                    {rawConclusion}
-                  </span>
-                </div>
-
-                <div className="kb-rule-row__target">
-                  <Badge tone="neutral">
-                    <span className="mono">{rule.specialty}</span>
-                  </Badge>
-                </div>
+          {filteredClassical.map((rule) => (
+            <div key={rule.id} className="kb-rule-row">
+              <div className="kb-rule-row__id">
+                <span className="kb-rule-code">{rule.id}</span>
+                <Badge
+                  tone={
+                    rule.category === 'recommendation'
+                      ? 'accent'
+                      : rule.category === 'non_access'
+                        ? 'danger'
+                        : 'neutral'
+                  }
+                >
+                  {CATEGORY_LABEL[rule.category]}
+                </Badge>
               </div>
-            );
-          })}
+
+              <div className="kb-rule-row__expr">
+                <div className="kb-rule-row__premises">
+                  {rule.if.map((cond, idx) => (
+                    <span key={formatCondition(cond)} className="kb-rule-cond">
+                      {idx > 0 && <span className="kb-rule-op">AND</span>}
+                      <span className="kb-cond-pill">{formatCondition(cond)}</span>
+                    </span>
+                  ))}
+                </div>
+
+                <span className="kb-rule-arrow" aria-hidden="true">
+                  <Icon name="arrow" size={14} />
+                </span>
+
+                <span className="kb-conclusion-pill" data-kind={rule.category}>
+                  {rule.then}
+                </span>
+              </div>
+
+              <div className="kb-rule-row__target">
+                <Badge tone="neutral">
+                  <span className="mono">{rule.specialty}</span>
+                </Badge>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
     </div>

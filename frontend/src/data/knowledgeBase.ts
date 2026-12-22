@@ -5,7 +5,6 @@ import profilesRaw from '@data/profiles.json';
 import type {
   AccessConditionCheck,
   AccessConditionsMap,
-  BaseRule,
   CriteriaCatalog,
   FactKey,
   RawProfilesMap,
@@ -22,102 +21,6 @@ export const ACCESS_CONDITIONS = accessConditionsRaw as AccessConditionsMap;
 export const RAW_PROFILES = profilesRaw as RawProfilesMap;
 
 export const SPECIALTY_CODES: SpecialtyCode[] = ['AI', 'SE', 'CS'];
-
-/**
- * Mirrors the shared classical rule catalog in root rules.py.
- */
-export const BASE_RULES: BaseRule[] = [
-  {
-    id: 'R1',
-    formula: 'Algorithms >= 10 AND Mathematics >= 10 => Accessible AI',
-    category: 'access',
-    specialty: 'AI',
-  },
-  {
-    id: 'R2',
-    formula: 'Algorithms >= 10 AND Programming >= 10 => Accessible SE',
-    category: 'access',
-    specialty: 'SE',
-  },
-  {
-    id: 'R3',
-    formula: 'Algorithms >= 10 AND NetworkSkill >= 8 => Accessible CS',
-    category: 'access',
-    specialty: 'CS',
-  },
-  {
-    id: 'R4',
-    formula: 'Accessible AI AND Mathematics >= 14 AND AlgorithmicSkill >= 14 AND InterestAI >= 14 => Recommended AI',
-    category: 'recommendation',
-    specialty: 'AI',
-  },
-  {
-    id: 'R5',
-    formula: 'Accessible SE AND ProgrammingSkill >= 14 AND InterestSE >= 14 => Recommended SE',
-    category: 'recommendation',
-    specialty: 'SE',
-  },
-  {
-    id: 'R6',
-    formula: 'Accessible CS AND NetworkSkill >= 14 AND InterestCS >= 14 => Recommended CS',
-    category: 'recommendation',
-    specialty: 'CS',
-  },
-  {
-    id: 'R7',
-    formula: 'Accessible AI AND AnalyticalSkill >= 14 AND InterestAI >= 12 => Strong analytical fit AI',
-    category: 'recommendation',
-    specialty: 'AI',
-  },
-  {
-    id: 'R8',
-    formula: 'Accessible SE AND AlgorithmicSkill >= 14 AND InterestSE >= 12 => Strong software design fit SE',
-    category: 'recommendation',
-    specialty: 'SE',
-  },
-  {
-    id: 'R9',
-    formula: 'Accessible CS AND AnalyticalSkill >= 14 AND InterestCS >= 12 => Strong cybersecurity fit CS',
-    category: 'recommendation',
-    specialty: 'CS',
-  },
-  {
-    id: 'R10',
-    formula: 'Algorithms < 10 => Not accessible AI',
-    category: 'access',
-    specialty: 'AI',
-  },
-  {
-    id: 'R11',
-    formula: 'Mathematics < 10 => Not accessible AI',
-    category: 'access',
-    specialty: 'AI',
-  },
-  {
-    id: 'R12',
-    formula: 'Algorithms < 10 => Not accessible SE',
-    category: 'access',
-    specialty: 'SE',
-  },
-  {
-    id: 'R13',
-    formula: 'Programming < 10 => Not accessible SE',
-    category: 'access',
-    specialty: 'SE',
-  },
-  {
-    id: 'R14',
-    formula: 'Algorithms < 10 => Not accessible CS',
-    category: 'access',
-    specialty: 'CS',
-  },
-  {
-    id: 'R15',
-    formula: 'NetworkSkill < 8 => Not accessible CS',
-    category: 'access',
-    specialty: 'CS',
-  },
-];
 
 /**
  * Mirrors build_facts() in root main.py.
@@ -146,7 +49,7 @@ export function buildAllFacts(profiles: RawProfilesMap = RAW_PROFILES): Record<s
 }
 
 /**
- * Evaluates Stage 1 admission conditions from data/access_conditions.json.
+ * Evaluates minimum admission conditions from data/access_conditions.json.
  */
 export function evaluateAccessConditions(facts: StudentFacts): SpecialtyAccessResult[] {
   return SPECIALTY_CODES.map((code) => {
