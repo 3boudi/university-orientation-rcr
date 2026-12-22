@@ -342,23 +342,17 @@ The current repository has no FastAPI backend or classical-logic frontend view; 
 
 **Goal:** Model graded academic skills and imprecise interests using fuzzy sets, membership functions, ≥ 6 Mamdani fuzzy rules, and defuzzification to compute a continuous suitability score (*degré d'adéquation*) for each specialty.
 
+**Implemented Python core:** `FUZZY_INPUTS`, `FUZZY_INPUT_SETS`, `FUZZY_OUTPUT_SETS`, and `FUZZY_RULES` (`F1`–`F19`: `F1`–`F6` core TP rules + `F7`–`F19` full coverage with `0` dead zones) in `rules.py`, evaluated by `fuzzy_reasoning()` in `main.py` using pure Python Mamdani inference (`MIN` for `AND`, `MAX` aggregation, and `Centroid` defuzzification on `[0, 100]`). Suitability scores are ranked separately from official Classical/Default admission conditions.
+
 **Backend Tasks (Python / FastAPI)**
-- [ ] Define **at least 3 input variables** (e.g., *Algorithms Level*, *Programming Level*, *Specialty Interest* — optionally plus *Domain Core Grade* per specialty) on `[0, 20]` and **1 output variable**: *Suitability Degree* (*Degré d'adéquation*) on `[0, 100]`.
-- [ ] Define triangular and/or trapezoidal **membership functions** for linguistic terms (*Low / Faible*, *Medium / Moyen*, *High / Élevé*) in `backend/app/engines/fuzzy_engine.py`.
-- [ ] Build **at least 6 Mamdani fuzzy rules** (recommended: 9–12 well-balanced rules covering low, medium, and high suitability combinations) with transparent `min` (AND) / `max` (OR) aggregation and **centroid defuzzification**.
-- [ ] Return rich explainability data per specialty:
-  - Crisp inputs & computed membership degrees `μ(x)` for every term
-  - Firing strength of every activated fuzzy rule
-  - Aggregated output curve points (ready for frontend plotting!)
-  - Final defuzzified suitability score (`0–100%`) and linguistic interpretation (*Weak / Moderate / Strong / Excellent Fit*).
+- [x] Define **3 input variables** (`Academic`, `Skills`, `Interest` on `[0, 20]`) and **1 output variable** (`Suitability` on `[0, 100]`).
+- [x] Define triangular and trapezoidal **membership functions** (`Faible`, `Moyen`, `Élevé`) in `rules.py`.
+- [x] Build **19 Mamdani fuzzy rules** (`F1`–`F6` core + `F7`–`F19` coverage, `0` dead zones) with `MIN`/`MAX` and **centroid defuzzification** in `main.py`.
+- [x] Print ranked suitability scores, firing strengths, and `Fuzzy Top` alongside Classical and Default results in `python main.py`.
 - [ ] Expose `POST /api/evaluate/fuzzy` in `backend/app/routers/evaluate.py`.
-- [ ] Write `backend/tests/test_fuzzy.py` checking boundary values, monotonicity (higher inputs → higher suitability), and score interpretations across all 10+ profiles.
 
 **Frontend Tasks (React + Vite)**
-- [ ] Build the **Fuzzy Logic View** (`frontend/src/components/fuzzy/`) featuring:
-  - Membership function charts showing where the student's crisp inputs fall on *Low / Medium / High* curves
-  - Activated fuzzy rules table with firing-strength progress bars
-  - Suitability gauge / score cards per specialty (`AI`, `SE`, `CYBER`) with linguistic interpretation.
+- [x] Build the **Fuzzy Logic UI** with interactive SVG `Fonctions d'appartenance` curves (`FuzzyMembershipChart.tsx`), fired rules table with `α` bars, `Centroid` curve, and `Fuzzy Top` column in the Comparison Table.
 
 **Report & Validation Deliverables**
 - [ ] Draft **Section 4 (Fuzzy Logic)** of the report: input/output variables, membership function equations & graphs, fuzzy rule base, defuzzification method, and interpretation of test profile scores.

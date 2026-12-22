@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from rules import DEFAULT_RULES, RULES
+from rules import DEFAULT_RULES, FUZZY_INPUTS, FUZZY_INPUT_SETS, FUZZY_OUTPUT_SETS, FUZZY_RULES, RULES
 
 DATA_DIR = Path(__file__).parent / "data"
 SPECIALTIES = ["AI", "SE", "CS"]
@@ -15,7 +15,8 @@ def load_profiles() -> dict:
         return json.load(file)
 
 
-# ---------- 2. Faits ----------
+#
+#  ---------- 2. Faits ----------
 def build_facts(profile: dict) -> dict:
     grades, skills, interests = profile["grades"], profile["skills"], profile["interests"]
     return {
@@ -99,7 +100,83 @@ def default_reasoning(facts: dict) -> tuple[set[str], list[tuple[dict, list]]]:
     return derived, trace
 
 
-# ---------- 5. Justification ----------
+# ---------- 5. Moteur flou (Mamdani : Fuzzification -> MIN/MAX -> Centroid) ----------
+def membership(x: float, spec: tuple) -> float:
+    kind = spec[0]
+    if kind == "trap_low":
+        _, a, b = spec
+        return 1.0 if x <= a else (0.0 if x >= b else (b - x) / (b - a))
+    if kind == "trap_high":
+        _, a, b = spec
+        return 0.0 if x <= a else (1.0 if x >= b else (x - a) / (b - a))
+    if kind == "tri":
+        _, a, b, c = spec
+        if x <= a or x >= c:
+            return 0.0
+        if x == b:
+            return 1.0
+        return (x - a) / (b - a) if x < b else (c - x) / (c - b)
+    raise ValueError(f"Type de fonction inconnu : {kind}")
+
+
+def avg_known(values: list) -> float | None:
+    known = [v for v in values if v is not None]
+    return sum(known) / len(known) if known else None
+
+
+def fuzzy_reasoning(facts: dict) -> dict[str, dict]:
+    results: dict[str, dict] = {}
+    for code in SPECIALTIES:
+        acad_keys, skill_keys, int_key = FUZZY_INPUTS[code]
+        acad = avg_known([facts[k] for k in acad_keys])
+        skills = avg_known([facts[k] for k in skill_keys])
+        interest = facts[int_key]
+
+        if acad is None or skills is None or interest is None:
+            results[code] = {"score": None, "inputs": {"Academic": acad, "Skills": skills, "Interest": interest}, "mu": {}, "fired": []}
+            continue
+
+        mu = {
+            var: {term: membership(val, spec) for term, spec in FUZZY_INPUT_SETS.items()}
+            for var, val in (("Academic", acad), ("Skills", skills), ("Interest", interest))
+        }
+
+        agg = {"Faible": 0.0, "Moyen": 0.0, "Élevé": 0.0}
+        fired = []
+        for rule in FUZZY_RULES:
+            alpha = min(mu[var][term] for var, term in rule["if"])
+            if alpha > 0:
+                fired.append((rule["id"], alpha, rule["then"]))
+                agg[rule["then"]] = max(agg[rule["then"]], alpha)
+
+        num = den = 0.0
+        for z in range(0, 101):
+            m = max(min(agg[t], membership(z, spec)) for t, spec in FUZZY_OUTPUT_SETS.items())
+            num += z * m
+            den += m
+        score = round(num / den, 1) if den > 0 else None
+
+        results[code] = {
+            "score": score,
+            "inputs": {"Academic": round(acad, 2), "Skills": round(skills, 2), "Interest": round(interest, 2)},
+            "mu": mu,
+            "fired": fired,
+        }
+    return results
+
+
+def fuzzy_best_label(f_results: dict[str, dict]) -> str:
+    scored = [(code, r["score"]) for code, r in f_results.items() if r["score"] is not None]
+    if not scored:
+        return "N/A"
+    max_score = max(s for _, s in scored)
+    leaders = [code for code, s in scored if s == max_score]
+    if len(leaders) > 1:
+        return f"Tie {max_score:.1f}%"
+    return f"{leaders[0]} {max_score:.1f}%"
+
+
+# ---------- 6. Justification ----------
 def fmt_val(value) -> str:
     return "?" if value is None else f"{value:g}"
 
@@ -119,7 +196,7 @@ def explain(condition, facts: dict, derived: set[str]) -> str:
     return f"{left}({fmt_val(a)}) {op} {right_str} {tag}"
 
 
-# ---------- 6. Résultat & Comparaison ----------
+# ---------- 7. Résultat & Comparaison ----------
 def specialty_status(code: str, derived: set[str]) -> tuple[str, str]:
     if f"Recommended {code}" in derived:
         return "Recommandée", "R"
@@ -146,6 +223,7 @@ def main() -> None:
         facts = build_facts(profile)
         c_derived, c_fired = forward_chaining(facts)
         d_derived, d_trace = default_reasoning(facts)
+        f_results = fuzzy_reasoning(facts)
 
         print(f"\n==================== {name} ====================")
         print("Logique classique (chaînage avant) :")
@@ -183,7 +261,17 @@ def main() -> None:
             diff_profiles += 1
 
         diff_label = "OUI" if c_combo != d_combo else "NON"
-        summary.append((name, c_combo, d_combo, diff_label))
+        fuzzy_top = fuzzy_best_label(f_results)
+        summary.append((name, c_combo, d_combo, diff_label, fuzzy_top))
+
+        print("Logique floue (Mamdani — Suitability /100, séparée de l'accès officiel) :")
+        ranked = sorted(f_results.items(), key=lambda kv: (-1 if kv[1]["score"] is None else kv[1]["score"]), reverse=True)
+        for rank, (code, res) in enumerate(ranked, 1):
+            if res["score"] is None:
+                print(f"  {rank}. {code} : N/A (donnée manquante)")
+            else:
+                top_rules = ", ".join(f"{rid}({a:.2f}->{out})" for rid, a, out in res["fired"])
+                print(f"  {rank}. {code} : {res['score']:.1f}%  [{top_rules}]")
 
         print("Justification classique (spécialités non recommandées) :")
         any_missing = False
@@ -198,10 +286,10 @@ def main() -> None:
             print("  Toutes les spécialités sont recommandées.")
 
     print("\n==================== TESTS & COMPARAISON ====================")
-    print(f"{'Nom':<12} | Classique | Défaut  | Différence")
-    print("-" * 48)
-    for name, c_combo, d_combo, diff_label in summary:
-        print(f"{name:<12} |   {c_combo}   |  {d_combo}  | {diff_label}")
+    print(f"{'Nom':<12} | Classique | Défaut  | Différence | Fuzzy Top")
+    print("-" * 64)
+    for name, c_combo, d_combo, diff_label, fuzzy_top in summary:
+        print(f"{name:<12} |   {c_combo}   |  {d_combo}  | {diff_label:<10} | {fuzzy_top}")
     print(f"\nTotal étudiants : {len(summary)} (dont {incomplete_count} avec accès inconnu '?' en classique)")
     print(f"Combinaisons complètes classiques : {len(complete_combinations)} / 17")
     print(f"Profils avec révision (défaut)    : {revised_profiles}")

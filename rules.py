@@ -64,3 +64,47 @@ DEFAULT_RULES = [
     {"id": "D7", "if": [("InterestCS", ">=", 10)], "then": "Recommended CS",
      "unless": ["Not accessible CS", ("InterestAI", ">=", "InterestCS"), ("InterestSE", ">=", "InterestCS")]},
 ]
+
+# --- 6. Logique Floue (Mamdani : Fuzzification -> MIN/MAX -> Centroid) ---
+FUZZY_INPUTS = {
+    "AI": (("Algorithms", "Mathematics"), ("AlgorithmicSkill", "AnalyticalSkill"), "InterestAI"),
+    "SE": (("Algorithms", "Programming"), ("ProgrammingSkill", "AlgorithmicSkill"), "InterestSE"),
+    "CS": (("Algorithms",),               ("NetworkSkill", "AnalyticalSkill"),     "InterestCS"),
+}
+
+# Fonctions d'appartenance (trapèze / triangle) sur [0, 20] et [0, 100]
+FUZZY_INPUT_SETS = {
+    "Faible": ("trap_low", 6, 11),
+    "Moyen":  ("tri", 6, 11, 16),
+    "Élevé":  ("trap_high", 11, 16),
+}
+
+FUZZY_OUTPUT_SETS = {
+    "Faible": ("trap_low", 20, 45),
+    "Moyen":  ("tri", 25, 50, 75),
+    "Élevé":  ("trap_high", 55, 85),
+}
+
+# Règles floues : F1-F6 (cœur TP) + F7-F19 (couverture complète, 0 zone morte)
+FUZZY_RULES = [
+    {"id": "F1",  "if": [("Academic", "Élevé"),  ("Skills", "Élevé"),  ("Interest", "Élevé")],  "then": "Élevé"},
+    {"id": "F2",  "if": [("Academic", "Élevé"),  ("Skills", "Moyen"),  ("Interest", "Élevé")],  "then": "Élevé"},
+    {"id": "F3",  "if": [("Academic", "Moyen"),  ("Skills", "Moyen"),  ("Interest", "Moyen")],  "then": "Moyen"},
+    {"id": "F4",  "if": [("Academic", "Faible"), ("Skills", "Faible")],                         "then": "Faible"},
+    {"id": "F5",  "if": [("Academic", "Élevé"),  ("Interest", "Faible")],                       "then": "Moyen"},
+    {"id": "F6",  "if": [("Academic", "Faible"), ("Skills", "Élevé"),  ("Interest", "Élevé")],  "then": "Moyen"},
+    # --- Couverture complète des combinaisons restantes (0 zone morte) ---
+    {"id": "F7",  "if": [("Academic", "Élevé"),  ("Skills", "Élevé"),  ("Interest", "Moyen")],  "then": "Élevé"},
+    {"id": "F8",  "if": [("Academic", "Élevé"),  ("Skills", "Moyen"),  ("Interest", "Moyen")],  "then": "Moyen"},
+    {"id": "F9",  "if": [("Academic", "Élevé"),  ("Skills", "Faible"), ("Interest", "Élevé")],  "then": "Moyen"},
+    {"id": "F10", "if": [("Academic", "Élevé"),  ("Skills", "Faible"), ("Interest", "Moyen")],  "then": "Moyen"},
+    {"id": "F11", "if": [("Academic", "Moyen"),  ("Skills", "Élevé"),  ("Interest", "Élevé")],  "then": "Élevé"},
+    {"id": "F12", "if": [("Academic", "Moyen"),  ("Interest", "Élevé")],                        "then": "Moyen"},
+    {"id": "F13", "if": [("Academic", "Moyen"),  ("Interest", "Faible")],                       "then": "Faible"},
+    {"id": "F14", "if": [("Academic", "Moyen"),  ("Skills", "Faible"), ("Interest", "Moyen")],  "then": "Faible"},
+    {"id": "F15", "if": [("Academic", "Moyen"),  ("Skills", "Élevé"),  ("Interest", "Moyen")],  "then": "Moyen"},
+    {"id": "F16", "if": [("Academic", "Faible"), ("Interest", "Faible")],                       "then": "Faible"},
+    {"id": "F17", "if": [("Academic", "Faible"), ("Skills", "Moyen"),  ("Interest", "Moyen")],  "then": "Faible"},
+    {"id": "F18", "if": [("Academic", "Faible"), ("Skills", "Moyen"),  ("Interest", "Élevé")],  "then": "Moyen"},
+    {"id": "F19", "if": [("Academic", "Faible"), ("Skills", "Élevé"),  ("Interest", "Moyen")],  "then": "Moyen"},
+]
